@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-11-04
+aggiornato: 2026-11-30
 fonti:
+  - raw/compiled/add-weight/2026-11-30-obiettivo.md
+  - raw/compiled/add-weight/2026-11-30-regole.md
   - raw/compiled/other-fixes/2026-11-04-obiettivo.md
   - raw/compiled/other-fixes/2026-11-04-implementazione.md
   - raw/compiled/meals/2026-10-30-decisioni-utente.md
@@ -45,18 +47,24 @@ Le voci si elencano per `creatoIl`: quelle aggiunte nella stessa richiesta ricev
 
 Aggiungere una voce incrementa `utilizzi` e aggiorna `ultimoUso` nell'[uso dell'alimento](./alimenti.md#entità-usoalimento) dell'utente (la riga si crea al primo uso); eliminarla (anche svuotando il pasto o con lo spuntino che la contiene) decrementa `utilizzi`, così un alimento non più in nessun diario torna eliminabile dall'autore.
 
+## Entità `Peso`
+
+File `peso.entity.ts`, tabella `peso` con indice unico (`utente_id`, `giorno`): un peso per utente e per giorno. Campi: `utente` (FK, cascata), `giorno` (date), `kg` (numeric(5,1)), `creatoIl`, `aggiornatoIl`. Il valore si arrotonda a 0,1 kg prima di salvarlo. Il peso non dipende dai pasti: un giorno può avere solo il peso.
+
 ## Rotte
 
 Tutte dietro `richiediAutenticazione`, sempre sul diario dell'utente corrente. Ogni scrittura risponde con la **giornata intera** (`Giornata`, totali compresi). Contratti in [Contratti condivisi](../shared/contratti.md).
 
 | Rotta | Risposta |
 |---|---|
-| `GET /diario?da=&a=` | Riepiloghi per il calendario: i giorni con almeno una voce nell'intervallo (al massimo un anno), con i totali |
-| `GET /diario/:giorno` | La `Giornata`: pasti in ordine, voci, totali per pasto e per giorno. Un pasto principale vuoto ha in `suggerite` le voci dello stesso pasto del giorno prima (alimenti archiviati dall'utente esclusi). Il flag `archiviato` di ogni voce è quello dell'utente |
+| `GET /diario?da=&a=` | Riepiloghi per il calendario: i giorni con almeno una voce o un peso nell'intervallo (al massimo un anno), con i totali (a zero se c'è solo il peso) e `peso` (kg o `null`) |
+| `GET /diario/:giorno` | La `Giornata`: pasti in ordine, voci, totali per pasto e per giorno, `peso` (kg o `null`). Un pasto principale vuoto ha in `suggerite` le voci dello stesso pasto del giorno prima (alimenti archiviati dall'utente esclusi). Il flag `archiviato` di ogni voce è quello dell'utente |
 | `POST /diario/:giorno/pasti` | Body `{ tipo, voci? }`. Per un principale aggiunge le voci al pasto esistente (o lo crea); `spuntino` crea sempre un nuovo spuntino in fondo alla giornata |
 | `POST /diario/:giorno/preferiti` | Body `{ preferito, tipo, pasto? }`: riempie con un pasto preferito uno spuntino salvato (`pasto`) o il pasto `tipo`. Vedi [Pasti preferiti nel diario](#pasti-preferiti-nel-diario) |
 | `POST /diario/:giorno/copia` | Body `{ da }`: aggiunge al giorno le voci del giorno `da`, senza togliere quelle presenti. Ogni principale va nello stesso pasto, ogni spuntino diventa un nuovo spuntino in fondo. Alimenti archiviati dall'utente esclusi; il collegamento ai preferiti non si copia. 400 `STESSO_GIORNO`, 409 `GIORNO_VUOTO` |
 | `PUT /diario/:giorno/ordine` | Body `{ pasti: id[] }`: tutti i pasti salvati del giorno nel nuovo ordine. 400 `ORDINE_NON_VALIDO` se ne manca uno o se colazione, pranzo e cena cambiano ordine tra loro |
+| `PUT /diario/:giorno/peso` | Body `{ kg }` (20–400): registra il peso del giorno o lo sostituisce |
+| `DELETE /diario/:giorno/peso` | Toglie il peso del giorno; senza peso non fa nulla |
 | `DELETE /diario/pasti/:id` | Elimina uno spuntino con le sue voci; 409 `PASTO_NON_ELIMINABILE` per un pasto principale |
 | `DELETE /diario/pasti/:id/voci` | Svuota il pasto: toglie tutte le voci, il pasto resta nel giorno (anche uno spuntino) e perde il collegamento al preferito, che non viene eliminato |
 | `POST /diario/pasti/:id/voci` | Body `{ alimento, quantita }`: aggiunge una voce a un pasto salvato (usata per gli spuntini) |

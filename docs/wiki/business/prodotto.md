@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-11-20
+aggiornato: 2026-11-30
 fonti:
+  - raw/compiled/add-weight/2026-11-30-obiettivo.md
+  - raw/compiled/add-weight/2026-11-30-regole.md
   - raw/compiled/tag-system/2026-11-20-obiettivo.md
   - raw/compiled/tag-system/2026-11-20-task.md
   - raw/compiled/tag-system/2026-11-20-decisioni-utente.md
@@ -75,7 +77,9 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
 - **Pasto più pesante**: solo quando la giornata è oltre il fabbisogno, l'app segnala il pasto con più kcal (a parità, il primo della giornata), con la sua quota sul totale.
 
 **Storico** (in `diary`)
-- Vista a **calendario** per il colpo d'occhio (sotto ogni giorno con voci le kcal consumate, sulla stessa riga di un pallino nel colore del suo stato: a colpo d'occhio colore e numero), poi il dettaglio giorno per giorno: stessa identica visualizzazione della pagina "Oggi", in sola lettura, con un tasto "Modifica".
+- Vista a **calendario** per il colpo d'occhio (sotto ogni giorno con voci le kcal consumate, sulla stessa riga di un pallino nel colore del suo stato: a colpo d'occhio colore e numero; accanto, il peso del giorno se registrato, es. `1780 · 89kg`), poi il dettaglio giorno per giorno: stessa identica visualizzazione della pagina "Oggi", in sola lettura, con un tasto "Modifica".
+
+**Peso** (in `add-weight`): il peso corporeo del giorno, in **kg**, **uno solo per giorno**. Si aggiunge, modifica ed elimina dalla giornata, in modifica; in sola lettura si vede solo se c'è. Nel calendario compare a fianco delle kcal; sui telefoni, dove le celle sono strette, va sotto. Un giorno con il solo peso mostra solo quello. Non è nei link pubblici né nell'export.
 
 **Ricerca e aggiunta alimenti**, in quest'ordine:
 1. alimenti locali, ordinati per frequenza e recenza d'uso;
