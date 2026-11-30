@@ -42,6 +42,10 @@ export function useDiario() {
       api<Giornata>(`/diario/voci/${id}`, { method: "PATCH", body: { quantita }, ...scrivi }),
     eliminaVoce: (id: string) =>
       api<Giornata>(`/diario/voci/${id}`, { method: "DELETE", ...scrivi }),
+    salvaPeso: (giorno: string, kg: number) =>
+      api<Giornata>(`/diario/${giorno}/peso`, { method: "PUT", body: { kg }, ...scrivi }),
+    eliminaPeso: (giorno: string) =>
+      api<Giornata>(`/diario/${giorno}/peso`, { method: "DELETE", ...scrivi }),
     obiettivi: () => api<Obiettivi>("/obiettivi"),
     salvaObiettivi: (dati: Obiettivi) =>
       api<Obiettivi>("/obiettivi", { method: "PUT", body: dati, ...scrivi }),

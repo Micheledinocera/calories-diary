@@ -5,6 +5,7 @@ import type {
   TipoPasto,
   Valori,
 } from "@calories-diary/shared";
+import { formattaValore } from "./alimenti";
 
 export const nomiPasti: Record<TipoPasto, string> = {
   colazione: "Colazione",
@@ -176,3 +177,6 @@ export function anelloMacro(
   const extra = fabbisogno ? Math.min(Math.max(totali.kcal - fabbisogno, 0) / fabbisogno, 1) : 0;
   return { spicchi, extra };
 }
+
+/** A body weight as the app shows it: "89 kg", "88,5 kg". */
+export const formattaPeso = (kg: number) => `${formattaValore(kg)} kg`;

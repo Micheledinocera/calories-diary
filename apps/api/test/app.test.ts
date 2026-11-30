@@ -444,6 +444,7 @@ describe("/diario", () => {
         preferito: null,
       })),
       totali: vuoti,
+      peso: null,
     });
   });
 
@@ -584,6 +585,46 @@ describe("/diario", () => {
       .query({ da: "2026-01-31", a: "2026-01-01" })
       .set(auth)
       .expect(400);
+  });
+
+  it("salva, modifica ed elimina il peso del giorno, uno solo per giorno", async () => {
+    const salvato = await request(app)
+      .put("/diario/2026-01-12/peso")
+      .set(auth)
+      .send({ kg: 89.04 })
+      .expect(200);
+    expect(giornataSchema.parse(salvato.body).peso).toBe(89);
+
+    const modificato = await request(app)
+      .put("/diario/2026-01-12/peso")
+      .set(auth)
+      .send({ kg: 88.5 })
+      .expect(200);
+    expect(giornataSchema.parse(modificato.body).peso).toBe(88.5);
+    expect((await giornata("2026-01-12")).peso).toBe(88.5);
+
+    await request(app).put("/diario/2026-01-12/peso").set(auth).send({ kg: 5 }).expect(400);
+    // Another user's day stays without a weight.
+    const altroGiorno = await request(app).get("/diario/2026-01-12").set(altro).expect(200);
+    expect(altroGiorno.body.peso).toBeNull();
+
+    const eliminato = await request(app).delete("/diario/2026-01-12/peso").set(auth).expect(200);
+    expect(giornataSchema.parse(eliminato.body).peso).toBeNull();
+    await request(app).delete("/diario/2026-01-12/peso").set(auth).expect(200);
+  });
+
+  it("riepiloga per il calendario anche i giorni con il solo peso", async () => {
+    await request(app).put("/diario/2026-01-20/peso").set(auth).send({ kg: 90 }).expect(200);
+    const res = await request(app)
+      .get("/diario")
+      .query({ da: "2026-01-01", a: "2026-01-31" })
+      .set(auth)
+      .expect(200);
+    const riepiloghi = listaRiepiloghiSchema.parse(res.body);
+    expect(riepiloghi.map((r) => r.giorno)).toEqual(["2026-01-10", "2026-01-12", "2026-01-20"]);
+    expect(riepiloghi[1]!.peso).toBeNull();
+    expect(riepiloghi[2]).toMatchObject({ peso: 90, totali: { kcal: 0 } });
+    await request(app).delete("/diario/2026-01-20/peso").set(auth).expect(200);
   });
 
   it("non mostra né modifica il diario di un altro utente", async () => {

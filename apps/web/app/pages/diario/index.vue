@@ -23,25 +23,31 @@ const { data: riepiloghi, error } = useAsyncData(
   () => diario.riepiloghi(intervallo.value.da, intervallo.value.a),
 );
 
-const totaliPerGiorno = computed(
-  () => new Map((riepiloghi.value ?? []).map((r) => [r.giorno, r.totali])),
+const riepiloghiPerGiorno = computed(
+  () => new Map((riepiloghi.value ?? []).map((r) => [r.giorno, r])),
 );
 
-// Under each day with entries: its kcal and, with a need, the dot of how it went (statoGiornata).
+// Under each day with entries: its kcal and, with a need, the dot of how it went (statoGiornata);
+// then the weight, if recorded. A day with only the weight shows just that.
 function riepilogo(giorno: string) {
-  const totali = totaliPerGiorno.value.get(giorno);
-  if (!totali || totali.kcal <= 0) return null;
+  const r = riepiloghiPerGiorno.value.get(giorno);
+  const conKcal = !!r && r.totali.kcal > 0;
+  if (!r || (!conKcal && r.peso === null)) return null;
   return {
-    kcal: totali.kcal,
-    stato: obiettivi.value ? statoGiornata(totali, obiettivi.value) : null,
+    kcal: r.totali.kcal,
+    stato: conKcal && obiettivi.value ? statoGiornata(r.totali, obiettivi.value) : null,
+    peso: r.peso,
   };
 }
 
 function etichetta(giorno: DateValue) {
   const r = riepilogo(giorno.toString());
   if (!r) return undefined;
-  const kcal = `${formattaValore(Math.round(r.kcal))} kcal`;
-  return `${giorno.day}, ${kcal}${r.stato ? `, ${descrizioniStato[r.stato.tipo]}` : ""}`;
+  const parti = [String(giorno.day)];
+  if (r.kcal > 0) parti.push(`${formattaValore(Math.round(r.kcal))} kcal`);
+  if (r.stato) parti.push(descrizioniStato[r.stato.tipo]);
+  if (r.peso !== null) parti.push(formattaPeso(r.peso));
+  return parti.join(", ");
 }
 
 function apri(giorno: DateValue | undefined) {
@@ -75,7 +81,7 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
         :year-controls="false"
         class="w-full"
         size="lg"
-        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-3' }"
+        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-6 sm:pb-3' }"
         @update:model-value="apri($event as DateValue | undefined)"
       >
         <template #day="{ day }">
