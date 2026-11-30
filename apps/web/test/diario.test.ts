@@ -2,10 +2,12 @@ import type { Pasto } from "@calories-diary/shared";
 import { describe, expect, it } from "vitest";
 import {
   anelloMacro,
+  mediaKcal,
   nuovoOrdine,
   obiettiviGrammi,
   pastoPiuPesante,
   ripartizioneGiorno,
+  scartoFabbisogno,
   spostaGiorno,
   statoGiornata,
 } from "../app/utils/diario";
@@ -149,5 +151,27 @@ describe("anelloMacro", () => {
   it("senza fabbisogno occupa il giro intero", () => {
     const { spicchi } = anelloMacro(valori(50, 50, 0), null);
     expect(spicchi.reduce((t, s) => t + s.lunghezza, 0)).toBeCloseTo(1);
+  });
+});
+
+describe("mediaKcal", () => {
+  it("media sui soli giorni registrati: i giorni vuoti non la abbassano", () => {
+    expect(mediaKcal([{ kcal: 1800 }, { kcal: 0 }, { kcal: 2100 }])).toEqual({
+      media: 1950,
+      giorni: 2,
+    });
+  });
+
+  it("null se nessun giorno ha alimenti", () => {
+    expect(mediaKcal([{ kcal: 0 }, { kcal: 0 }])).toBeNull();
+    expect(mediaKcal([])).toBeNull();
+  });
+});
+
+describe("scartoFabbisogno", () => {
+  it("dice quanto si è sotto, sopra o in linea, arrotondato", () => {
+    expect(scartoFabbisogno(1850, 2000)).toBe("150 in meno");
+    expect(scartoFabbisogno(2080.4, 2000)).toBe("80 in più");
+    expect(scartoFabbisogno(2000.3, 2000)).toBe("in linea");
   });
 });

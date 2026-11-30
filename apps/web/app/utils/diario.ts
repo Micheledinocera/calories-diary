@@ -180,3 +180,29 @@ export function anelloMacro(
 
 /** A body weight as the app shows it: "89 kg", "88,5 kg". */
 export const formattaPeso = (kg: number) => `${formattaValore(kg)} kg`;
+
+export interface MediaKcal {
+  /** Average kcal per day over the days with entries. */
+  media: number;
+  /** Days with entries, the base of the average. */
+  giorni: number;
+}
+
+/**
+ * Average kcal per day of a period, over the days with entries only: an empty day is a day not
+ * recorded, not a day of fasting, so it does not lower the average. Null if no day has entries.
+ */
+export function mediaKcal(totali: Pick<Valori, "kcal">[]): MediaKcal | null {
+  const registrati = totali.filter((t) => t.kcal > 0);
+  if (!registrati.length) return null;
+  const somma = registrati.reduce((s, t) => s + t.kcal, 0);
+  return { media: somma / registrati.length, giorni: registrati.length };
+}
+
+/** Gap between kcal and the need, rounded: "150 in meno", "80 in più", "in linea". */
+export function scartoFabbisogno(kcal: number, fabbisogno: number): string {
+  const differenza = Math.round(kcal - fabbisogno);
+  if (differenza === 0) return "in linea";
+  const valore = formattaValore(Math.abs(differenza));
+  return differenza > 0 ? `${valore} in più` : `${valore} in meno`;
+}
