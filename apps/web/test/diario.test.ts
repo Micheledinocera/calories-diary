@@ -6,6 +6,7 @@ import {
   nuovoOrdine,
   obiettiviGrammi,
   pastoPiuPesante,
+  periodoStima,
   ripartizioneGiorno,
   scartoFabbisogno,
   spostaGiorno,
@@ -173,5 +174,13 @@ describe("scartoFabbisogno", () => {
     expect(scartoFabbisogno(1850, 2000)).toBe("150 in meno");
     expect(scartoFabbisogno(2080.4, 2000)).toBe("80 in più");
     expect(scartoFabbisogno(2000.3, 2000)).toBe("in linea");
+  });
+});
+
+describe("periodoStima", () => {
+  it("mette l'articolo giusto prima dei giorni", () => {
+    expect(periodoStima("2026-09-02", "2026-11-30")).toBe("tra il 2 set e il 30 nov");
+    expect(periodoStima("2026-09-08", "2026-12-11")).toBe("tra l'8 set e l'11 dic");
+    expect(periodoStima("2026-09-18", "2026-12-01")).toBe("tra il 18 set e il 1 dic");
   });
 });

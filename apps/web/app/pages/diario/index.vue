@@ -138,7 +138,7 @@ const errore = computed(() => {
         :year-controls="false"
         class="w-full"
         size="lg"
-        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-6 sm:pb-3' }"
+        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-7' }"
         @update:model-value="seleziona"
       >
         <template #day="{ day }">
@@ -166,6 +166,8 @@ const errore = computed(() => {
           <span class="first-letter:uppercase">{{ descrizione }}</span>
         </span>
       </div>
+
+      <FabbisognoStimato class="mt-3 pt-3 border-t border-default" />
     </UCard>
 
     <UCard v-if="inMedia" :ui="{ body: 'sm:p-4' }">

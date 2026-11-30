@@ -88,6 +88,7 @@ const erroreCaricamento = computed(() => (error.value ? normalizzaErrore(error.v
             @update:model-value="stato.fabbisogno = $event ?? null"
           />
         </UFormField>
+        <FabbisognoStimato />
       </UCard>
 
       <UCard :ui="{ body: 'space-y-3 sm:p-4' }">

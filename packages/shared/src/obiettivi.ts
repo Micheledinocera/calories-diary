@@ -27,3 +27,20 @@ export const obiettiviSchema = z.object({
 });
 
 export type Obiettivi = z.infer<typeof obiettiviSchema>;
+
+/**
+ * The kcal need estimated from weights and diary (response of `GET /obiettivi/stima`): from the
+ * first to the last weight of the window, with how many recorded days and weights it is based on.
+ * `null` when there are not enough data.
+ */
+export const stimaFabbisognoSchema = z
+  .object({
+    kcal: z.int(),
+    da: z.iso.date(),
+    a: z.iso.date(),
+    giorniRegistrati: z.int(),
+    pesate: z.int(),
+  })
+  .nullable();
+
+export type StimaFabbisogno = z.infer<typeof stimaFabbisognoSchema>;

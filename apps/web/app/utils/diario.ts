@@ -206,3 +206,12 @@ export function scartoFabbisogno(kcal: number, fabbisogno: number): string {
   const valore = formattaValore(Math.abs(differenza));
   return differenza > 0 ? `${valore} in più` : `${valore} in meno`;
 }
+
+/** "il 2 set", but "l'8 set" and "l'11 set": the article before a short day. */
+function conArticolo(giorno: string): string {
+  const testo = formattaGiornoBreve(giorno);
+  return /^(8|11)\b/.test(testo) ? `l'${testo}` : `il ${testo}`;
+}
+
+/** The period of the estimated need, from the first to the last weight: "tra il 2 set e l'8 dic". */
+export const periodoStima = (da: string, a: string) => `tra ${conArticolo(da)} e ${conArticolo(a)}`;
