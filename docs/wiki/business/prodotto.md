@@ -2,6 +2,10 @@
 tipo: info
 aggiornato: 2026-11-30
 fonti:
+  - raw/compiled/suggested-kcal/2026-11-30-obiettivo.md
+  - raw/compiled/suggested-kcal/2026-11-30-calcolo-e-decisioni.md
+  - raw/compiled/suggested-kcal/2026-11-30-finestra-e-calendario.md
+  - raw/compiled/suggested-kcal/2026-11-30-periodo-visibile.md
   - raw/compiled/kcal-avg/2026-11-30-obiettivo.md
   - raw/compiled/kcal-avg/2026-11-30-decisioni-utente.md
   - raw/compiled/kcal-avg/2026-11-30-implementazione.md
@@ -77,14 +81,20 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
   - **giallo** (macro oltre l'obiettivo): kcal ≤ fabbisogno, ma almeno un macro oltre il suo obiettivo;
   - **rosso** (oltre il fabbisogno): kcal > fabbisogno.
   Senza fabbisogno impostato non c'è stato.
+- **Fabbisogno stimato** (in `suggested-kcal`): l'app stima il fabbisogno reale dalle pesate e dal diario, con il bilancio energetico: **media delle kcal dei giorni registrati − tendenza del peso × 7.700 kcal/kg**, arrotondata a 50.
+  - **Periodo**: finisce all'**ultima pesata** e parte dalla **prima pesata entro i 3 mesi** precedenti, quindi non supera mai i 3 mesi. Pesate e media coprono gli stessi giorni.
+  - **Media**: solo i giorni con alimenti registrati, come per la media di un periodo; un giorno non salvato la abbasserebbe e falserebbe la stima. Un giorno registrato a metà non si distingue: si accetta, è raro.
+  - **Tendenza del peso**: retta di regressione su **tutte le pesate** del periodo, non la differenza tra due pesate: il peso oscilla di 1–2 kg da un giorno all'altro (acqua) e su intervalli brevi l'errore sarebbe enorme.
+  - **Soglia**: almeno **14 giorni registrati** e **3 pesate** nel periodo; sotto, o se la stima esce dai limiti del fabbisogno (500–10.000 kcal), non compare nulla.
+  - **Dove**: sotto il calendario e nella schermata Obiettivi, discreto: "Fabbisogno stimato 1.650 kcal" e, in piccolo, "Stimato tra il 1 set e il 30 nov, su 84 giorni registrati e 23 pesate". Il pulsante **Imposta** lo salva come fabbisogno; se è già quello, "Impostato".
 - **Pasto più pesante**: solo quando la giornata è oltre il fabbisogno, l'app segnala il pasto con più kcal (a parità, il primo della giornata), con la sua quota sul totale.
 
 **Storico** (in `diary`)
-- Vista a **calendario** per il colpo d'occhio (sotto ogni giorno con voci le kcal consumate, sulla stessa riga di un pallino nel colore del suo stato: a colpo d'occhio colore e numero; accanto, il peso del giorno se registrato, es. `1780 · 89kg`), poi il dettaglio giorno per giorno: stessa identica visualizzazione della pagina "Oggi", in sola lettura, con un tasto "Modifica".
+- Vista a **calendario** per il colpo d'occhio (sotto ogni giorno con voci le kcal consumate, sulla stessa riga di un pallino nel colore del suo stato: a colpo d'occhio colore e numero; sotto, il peso del giorno se registrato, con l'icona di una bilancia), poi il dettaglio giorno per giorno: stessa identica visualizzazione della pagina "Oggi", in sola lettura, con un tasto "Modifica".
 
 **Media di un periodo** (in `kcal-avg`): nel calendario il tasto "Media" fa scegliere un periodo (primo e ultimo giorno) e ne mostra la **media delle kcal giornaliere** confrontata con il fabbisogno, es. "1.850 kcal su 2.000 (150 in meno)"; senza fabbisogno solo la media. La media conta **solo i giorni con alimenti registrati**: un giorno vuoto è un giorno non registrato, non un digiuno, quindi non la abbassa. Sotto la media si dice su quanti giorni si basa ("5 giorni registrati su 7"). La stessa media, sul periodo esportato, compare nell'export markdown e nel link pubblico quando contengono il fabbisogno.
 
-**Peso** (in `add-weight`): il peso corporeo del giorno, in **kg**, **uno solo per giorno**. Si aggiunge, modifica ed elimina dalla giornata, in modifica; in sola lettura si vede solo se c'è. Nel calendario compare a fianco delle kcal; sui telefoni, dove le celle sono strette, va sotto. Un giorno con il solo peso mostra solo quello. Non è nei link pubblici né nell'export.
+**Peso** (in `add-weight`): il peso corporeo del giorno, in **kg**, **uno solo per giorno**. Si aggiunge, modifica ed elimina dalla giornata, in modifica; in sola lettura si vede solo se c'è. Nel calendario compare sotto le kcal, con l'icona di una bilancia. Un giorno con il solo peso mostra solo quello. Non è nei link pubblici né nell'export.
 
 **Ricerca e aggiunta alimenti**, in quest'ordine:
 1. alimenti locali, ordinati per frequenza e recenza d'uso;
