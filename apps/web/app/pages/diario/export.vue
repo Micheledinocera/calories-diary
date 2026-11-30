@@ -106,7 +106,8 @@ async function copia() {
 
     <p class="text-sm text-muted">
       Scegli i giorni (al massimo {{ MAX_GIORNI_EXPORT }}): l'export è un file markdown con cosa hai
-      mangiato, kcal e macro di ogni alimento e i totali di ogni giorno rispetto agli obiettivi.
+      mangiato, kcal e macro di ogni alimento e i totali di ogni giorno rispetto agli obiettivi, con
+      la media giornaliera del periodo.
     </p>
 
     <UCalendar

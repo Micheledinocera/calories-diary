@@ -96,7 +96,7 @@ async function condividi(token: string) {
         <USwitch
           v-model="mostraFabbisogno"
           label="Mostra il fabbisogno"
-          description="Pallini colorati e confronto con fabbisogno e macro di ogni giorno."
+          description="Pallini colorati, confronto con fabbisogno e macro di ogni giorno e media giornaliera del periodo."
         />
         <UButton icon="i-lucide-link" block :loading="inCorso" @click="crea">Crea link</UButton>
       </div>

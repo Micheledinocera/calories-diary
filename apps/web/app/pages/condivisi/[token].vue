@@ -43,6 +43,13 @@ const coloriMacro = {
   grassi: "bg-grassi",
 } as const;
 
+// With the need shared, the average of the period gives an estimate against it.
+const media = computed(() =>
+  data.value?.obiettivi && data.value.giorni.length > 1
+    ? mediaKcal(data.value.giorni.map((g) => g.totali))
+    : undefined,
+);
+
 const selezionato = ref<string | null>(null);
 const giorno = computed(() => {
   const giorni = data.value?.giorni ?? [];
@@ -135,6 +142,14 @@ const legenda = computed(() => {
             <span class="first-letter:uppercase">{{ descrizione }}</span>
           </span>
         </div>
+
+        <MediaPeriodo
+          v-if="media !== undefined"
+          class="mt-4 pt-3 border-t border-default"
+          :media="media"
+          :giorni-periodo="data.giorni.length"
+          :fabbisogno="data.obiettivi?.fabbisogno ?? null"
+        />
       </UCard>
 
       <UCard v-if="giorno" :ui="{ body: 'space-y-3 sm:p-4' }">
