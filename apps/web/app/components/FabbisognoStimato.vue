@@ -39,7 +39,7 @@ async function imposta() {
   <div v-if="stima" class="flex items-center justify-between gap-3">
     <div class="min-w-0">
       <p class="text-sm">
-        <span class="text-muted">Fabbisogno stimato</span>
+        <span class="text-muted">Fabbisogno stimato </span>
         <span class="font-semibold text-highlighted tabular-nums">
           {{ formattaValore(stima.kcal) }} kcal
         </span>

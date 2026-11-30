@@ -138,7 +138,7 @@ const errore = computed(() => {
         :year-controls="false"
         class="w-full"
         size="lg"
-        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-6 sm:pb-3' }"
+        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-7' }"
         @update:model-value="seleziona"
       >
         <template #day="{ day }">
