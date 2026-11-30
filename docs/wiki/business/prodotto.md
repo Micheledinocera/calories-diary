@@ -2,6 +2,9 @@
 tipo: info
 aggiornato: 2026-11-30
 fonti:
+  - raw/compiled/kcal-avg/2026-11-30-obiettivo.md
+  - raw/compiled/kcal-avg/2026-11-30-decisioni-utente.md
+  - raw/compiled/kcal-avg/2026-11-30-implementazione.md
   - raw/compiled/add-weight/2026-11-30-obiettivo.md
   - raw/compiled/add-weight/2026-11-30-regole.md
   - raw/compiled/tag-system/2026-11-20-obiettivo.md
@@ -79,6 +82,8 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
 **Storico** (in `diary`)
 - Vista a **calendario** per il colpo d'occhio (sotto ogni giorno con voci le kcal consumate, sulla stessa riga di un pallino nel colore del suo stato: a colpo d'occhio colore e numero; accanto, il peso del giorno se registrato, es. `1780 · 89kg`), poi il dettaglio giorno per giorno: stessa identica visualizzazione della pagina "Oggi", in sola lettura, con un tasto "Modifica".
 
+**Media di un periodo** (in `kcal-avg`): nel calendario il tasto "Media" fa scegliere un periodo (primo e ultimo giorno) e ne mostra la **media delle kcal giornaliere** confrontata con il fabbisogno, es. "1.850 kcal su 2.000 (150 in meno)"; senza fabbisogno solo la media. La media conta **solo i giorni con alimenti registrati**: un giorno vuoto è un giorno non registrato, non un digiuno, quindi non la abbassa. Sotto la media si dice su quanti giorni si basa ("5 giorni registrati su 7"). La stessa media, sul periodo esportato, compare nell'export markdown e nel link pubblico quando contengono il fabbisogno.
+
 **Peso** (in `add-weight`): il peso corporeo del giorno, in **kg**, **uno solo per giorno**. Si aggiunge, modifica ed elimina dalla giornata, in modifica; in sola lettura si vede solo se c'è. Nel calendario compare a fianco delle kcal; sui telefoni, dove le celle sono strette, va sotto. Un giorno con il solo peso mostra solo quello. Non è nei link pubblici né nell'export.
 
 **Ricerca e aggiunta alimenti**, in quest'ordine:
@@ -101,7 +106,7 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
 
 **Porzioni**: porzioni personalizzate per alimento (es. "1 vasetto = 125 g"); se il provider fornisce la porzione, viene proposta come predefinita.
 
-**Export di condivisione** (in `export`): si sceglie un intervallo di giorni, **al massimo una settimana**, e si ottiene un file **markdown**, facile da mandare in giro o da convertire in PDF. Contiene gli obiettivi (fabbisogno e ripartizione dei macro), un riepilogo dei giorni e, per ogni giorno, i totali di consumo rispetto agli obiettivi e il dettaglio di cosa si è mangiato per pasto, con kcal e macro di ogni alimento. Lo genera il front-end dai dati del diario.
+**Export di condivisione** (in `export`): si sceglie un intervallo di giorni, **al massimo una settimana**, e si ottiene un file **markdown**, facile da mandare in giro o da convertire in PDF. Contiene gli obiettivi (fabbisogno e ripartizione dei macro), con fabbisogno impostato e più di un giorno la media giornaliera del periodo (vedi **Media di un periodo**), un riepilogo dei giorni e, per ogni giorno, i totali di consumo rispetto agli obiettivi e il dettaglio di cosa si è mangiato per pasto, con kcal e macro di ogni alimento. Lo genera il front-end dai dati del diario.
 
 **Link pubblico** (in `export-rework`): dall'export si crea un link a una copia fissa dei giorni scelti, che chiunque lo riceva vede senza login, un giorno per volta. Regole in [Link pubblici al diario](../progetto/decisione-link-pubblici.md).
 
