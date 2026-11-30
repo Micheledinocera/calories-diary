@@ -4,6 +4,7 @@ import { Router } from "express";
 import { utenteCorrente } from "../../middlewares/autenticazione.js";
 import { datiValidati, valida } from "../../middlewares/valida.js";
 import { Utente } from "../utenti/utente.entity.js";
+import { stimaFabbisogno } from "./stima.js";
 
 export const versoDtoObiettivi = (u: Utente): Obiettivi => ({
   fabbisogno: u.fabbisogno ?? null,
@@ -25,6 +26,11 @@ export function obiettiviRouter(em: EntityManager): Router {
 
   router.get("/", async (_req, res) => {
     res.json(versoDtoObiettivi(await carica(res)));
+  });
+
+  // The need estimated from weights and diary, or null without enough data (see stima.ts).
+  router.get("/stima", async (_req, res) => {
+    res.json(await stimaFabbisogno(em, utenteCorrente(res).id));
   });
 
   router.put("/", valida({ body: obiettiviSchema }), async (_req, res) => {

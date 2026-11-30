@@ -166,6 +166,8 @@ const errore = computed(() => {
           <span class="first-letter:uppercase">{{ descrizione }}</span>
         </span>
       </div>
+
+      <FabbisognoStimato class="mt-3 pt-3 border-t border-default" />
     </UCard>
 
     <UCard v-if="inMedia" :ui="{ body: 'sm:p-4' }">
