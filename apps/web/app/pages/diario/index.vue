@@ -23,25 +23,73 @@ const { data: riepiloghi, error } = useAsyncData(
   () => diario.riepiloghi(intervallo.value.da, intervallo.value.a),
 );
 
-const totaliPerGiorno = computed(
-  () => new Map((riepiloghi.value ?? []).map((r) => [r.giorno, r.totali])),
+const riepiloghiPerGiorno = computed(
+  () => new Map((riepiloghi.value ?? []).map((r) => [r.giorno, r])),
 );
 
-// Under each day with entries: its kcal and, with a need, the dot of how it went (statoGiornata).
+// Under each day with entries: its kcal and, with a need, the dot of how it went (statoGiornata);
+// then the weight, if recorded. A day with only the weight shows just that.
 function riepilogo(giorno: string) {
-  const totali = totaliPerGiorno.value.get(giorno);
-  if (!totali || totali.kcal <= 0) return null;
+  const r = riepiloghiPerGiorno.value.get(giorno);
+  const conKcal = !!r && r.totali.kcal > 0;
+  if (!r || (!conKcal && r.peso === null)) return null;
   return {
-    kcal: totali.kcal,
-    stato: obiettivi.value ? statoGiornata(totali, obiettivi.value) : null,
+    kcal: r.totali.kcal,
+    stato: conKcal && obiettivi.value ? statoGiornata(r.totali, obiettivi.value) : null,
+    peso: r.peso,
   };
 }
 
 function etichetta(giorno: DateValue) {
   const r = riepilogo(giorno.toString());
   if (!r) return undefined;
-  const kcal = `${formattaValore(Math.round(r.kcal))} kcal`;
-  return `${giorno.day}, ${kcal}${r.stato ? `, ${descrizioniStato[r.stato.tipo]}` : ""}`;
+  const parti = [String(giorno.day)];
+  if (r.kcal > 0) parti.push(`${formattaValore(Math.round(r.kcal))} kcal`);
+  if (r.stato) parti.push(descrizioniStato[r.stato.tipo]);
+  if (r.peso !== null) parti.push(formattaPeso(r.peso));
+  return parti.join(", ");
+}
+
+// "Media" mode: the calendar selects a period instead of opening a day, and shows its average.
+const inMedia = ref(false);
+const periodo = shallowRef<{ start: DateValue | undefined; end: DateValue | undefined }>({
+  start: undefined,
+  end: undefined,
+});
+
+function cambiaModo() {
+  inMedia.value = !inMedia.value;
+  periodo.value = { start: undefined, end: undefined };
+}
+
+const giorniPeriodo = computed(() => {
+  const { start, end } = periodo.value;
+  return start && end ? end.compare(start) + 1 : 0;
+});
+
+// The period can span several months: its totals come from the API, not from the loaded month.
+const {
+  data: riepiloghiPeriodo,
+  status: statoPeriodo,
+  error: erroreMedia,
+} = useAsyncData(
+  () => `media-${periodo.value.start}-${periodo.value.end}`,
+  () => {
+    const { start, end } = periodo.value;
+    if (!start || !end) return Promise.resolve(null);
+    return diario.riepiloghi(start.toString(), end.toString());
+  },
+  { watch: [periodo] },
+);
+
+const media = computed(() => mediaKcal((riepiloghiPeriodo.value ?? []).map((r) => r.totali)));
+
+function seleziona(valore: unknown) {
+  if (inMedia.value) {
+    periodo.value = valore as typeof periodo.value;
+    return;
+  }
+  apri(valore as DateValue | undefined);
 }
 
 function apri(giorno: DateValue | undefined) {
@@ -50,14 +98,27 @@ function apri(giorno: DateValue | undefined) {
   navigateTo(testo === giornoLocale() ? "/" : `/diario/${testo}`);
 }
 
-const errore = computed(() => (error.value ? normalizzaErrore(error.value) : null));
+const errore = computed(() => {
+  const e = error.value ?? erroreMedia.value;
+  return e ? normalizzaErrore(e) : null;
+});
 </script>
 
 <template>
   <UContainer class="py-6 max-w-xl space-y-4">
     <div class="flex items-center justify-between gap-2">
       <h1 class="text-2xl font-bold text-highlighted">Calendario</h1>
-      <UButton icon="i-lucide-share" variant="soft" to="/diario/export">Esporta</UButton>
+      <div class="flex gap-2">
+        <UButton
+          icon="i-lucide-sigma"
+          :variant="inMedia ? 'solid' : 'soft'"
+          :aria-pressed="inMedia"
+          @click="cambiaModo"
+        >
+          Media
+        </UButton>
+        <UButton icon="i-lucide-share" variant="soft" to="/diario/export">Esporta</UButton>
+      </div>
     </div>
 
     <UAlert
@@ -71,12 +132,14 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
     <UCard :ui="{ body: 'sm:p-4' }">
       <UCalendar
         v-model:placeholder="mese"
-        :model-value="undefined"
+        :model-value="inMedia ? periodo : undefined"
+        :range="inMedia"
+        :maximum-days="inMedia ? 366 : undefined"
         :year-controls="false"
         class="w-full"
         size="lg"
-        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-3' }"
-        @update:model-value="apri($event as DateValue | undefined)"
+        :ui="{ headCell: 'text-muted text-xs font-semibold', gridRow: 'pb-7' }"
+        @update:model-value="seleziona"
       >
         <template #day="{ day }">
           <span class="leading-tight tabular-nums" :aria-label="etichetta(day)">
@@ -103,9 +166,28 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
           <span class="first-letter:uppercase">{{ descrizione }}</span>
         </span>
       </div>
+
+      <FabbisognoStimato class="mt-3 pt-3 border-t border-default" />
     </UCard>
 
-    <p class="text-sm text-muted">
+    <UCard v-if="inMedia" :ui="{ body: 'sm:p-4' }">
+      <p v-if="!giorniPeriodo" class="text-sm text-muted">
+        Tocca il primo e l'ultimo giorno del periodo per vederne la media.
+      </p>
+      <USkeleton v-else-if="statoPeriodo === 'pending'" class="h-16 w-full" />
+      <div v-else-if="!erroreMedia" class="space-y-1">
+        <p class="text-sm font-medium text-highlighted">
+          {{ periodoCondiviso(periodo.start!.toString(), periodo.end!.toString()) }}
+        </p>
+        <MediaPeriodo
+          :media="media"
+          :giorni-periodo="giorniPeriodo"
+          :fabbisogno="obiettivi?.fabbisogno ?? null"
+        />
+      </div>
+    </UCard>
+
+    <p v-else class="text-sm text-muted">
       Tocca un giorno per vederlo.
       <NuxtLink v-if="!obiettivi?.fabbisogno" to="/obiettivi" class="text-primary font-medium">
         Imposta il fabbisogno per vedere com'è andata ogni giornata.

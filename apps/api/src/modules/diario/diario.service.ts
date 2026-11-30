@@ -18,6 +18,7 @@ import { usoDi, usoPer } from "../alimenti/uso.js";
 import { PastoPreferito } from "../pasti-preferiti/pasto-preferito.entity.js";
 import { VocePreferita } from "../pasti-preferiti/voce-preferita.entity.js";
 import { Pasto } from "./pasto.entity.js";
+import { Peso } from "./peso.entity.js";
 import { archiviatoPer, somma, valoriVoce, versoDtoVoce, zero } from "./valori.js";
 import { Voce } from "./voce.entity.js";
 
@@ -96,7 +97,8 @@ export function creaDiarioService(em: EntityManager) {
       }
     }
 
-    return { giorno, pasti, totali: somma(pasti.map((p) => p.totali)) };
+    const peso = await em.findOne(Peso, { utente: utenteId, giorno });
+    return { giorno, pasti, totali: somma(pasti.map((p) => p.totali)), peso: peso?.kg ?? null };
   }
 
   /** The saved meals of the day, with the missing main meals created, and the next free position. */
@@ -178,22 +180,48 @@ export function creaDiarioService(em: EntityManager) {
   return {
     giornata,
 
-    /** Days with at least one entry in the interval, with their totals (for the calendar). */
+    /**
+     * Days with at least one entry or a weight in the interval, with their totals and weight
+     * (for the calendar).
+     */
     async riepiloghi(utenteId: string, da: string, a: string): Promise<RiepilogoGiorno[]> {
+      const intervallo = { $gte: da, $lte: a };
       const voci = await em.find(
         Voce,
-        { pasto: { utente: utenteId, giorno: { $gte: da, $lte: a } } },
+        { pasto: { utente: utenteId, giorno: intervallo } },
         { populate: ["pasto", "alimento"] },
       );
-      const perGiorno = new Map<string, Valori[]>();
-      for (const v of voci) {
-        const lista = perGiorno.get(v.pasto.giorno) ?? [];
-        lista.push(valoriVoce(v.alimento, v.quantita));
-        perGiorno.set(v.pasto.giorno, lista);
-      }
+      const pesi = await em.find(Peso, { utente: utenteId, giorno: intervallo });
+      const perGiorno = new Map<string, { valori: Valori[]; peso: number | null }>();
+      const voceGiorno = (giorno: string) => {
+        let g = perGiorno.get(giorno);
+        if (!g) perGiorno.set(giorno, (g = { valori: [], peso: null }));
+        return g;
+      };
+      for (const v of voci)
+        voceGiorno(v.pasto.giorno).valori.push(valoriVoce(v.alimento, v.quantita));
+      for (const p of pesi) voceGiorno(p.giorno).peso = p.kg;
       return [...perGiorno]
         .sort(([g1], [g2]) => g1.localeCompare(g2))
-        .map(([giorno, valori]) => ({ giorno, totali: somma(valori) }));
+        .map(([giorno, { valori, peso }]) => ({ giorno, totali: somma(valori), peso }));
+    },
+
+    /** Sets the weight of the day (one per day): a second call changes it. Rounded to 0.1 kg. */
+    async salvaPeso(utenteId: string, giorno: string, kg: number): Promise<Giornata> {
+      const arrotondato = Math.round(kg * 10) / 10;
+      const peso = await em.findOne(Peso, { utente: utenteId, giorno });
+      if (peso) peso.kg = arrotondato;
+      else em.create(Peso, { utente: utenteId, giorno, kg: arrotondato });
+      await salva();
+      em.clear();
+      return giornata(utenteId, giorno);
+    },
+
+    /** Removes the weight of the day; nothing to do if there is none. */
+    async eliminaPeso(utenteId: string, giorno: string): Promise<Giornata> {
+      await em.nativeDelete(Peso, { utente: utenteId, giorno });
+      em.clear();
+      return giornata(utenteId, giorno);
     },
 
     /**

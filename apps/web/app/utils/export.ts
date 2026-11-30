@@ -1,6 +1,12 @@
 import type { Giornata, Obiettivi, Valori } from "@calories-diary/shared";
 import { formattaValore } from "./alimenti";
-import { formattaGiorno, nomiPasti, ripartizioneGiorno } from "./diario";
+import {
+  formattaGiorno,
+  mediaKcal,
+  nomiPasti,
+  ripartizioneGiorno,
+  scartoFabbisogno,
+} from "./diario";
 
 const macro = [
   { chiave: "carboidrati", etichetta: "Carboidrati" },
@@ -24,12 +30,20 @@ const intestazione = [
 const celleValori = (v: Valori) => [kcal(v.kcal), ...macro.map((m) => grammi(v[m.chiave]))];
 
 /** kcal against the daily need, e.g. "1850 kcal su 2000 (150 in meno)". */
-function confrontoKcal(v: Valori, fabbisogno: number | null): string {
-  const base = `${kcal(v.kcal)} kcal`;
+function confrontoKcal(valore: number, fabbisogno: number | null): string {
+  const base = `${kcal(valore)} kcal`;
   if (!fabbisogno) return base;
-  const differenza = Math.round(v.kcal - fabbisogno);
-  const nota = differenza > 0 ? `${kcal(differenza)} in più` : `${kcal(-differenza)} in meno`;
-  return `${base} su ${kcal(fabbisogno)} (${differenza === 0 ? "in linea" : nota})`;
+  return `${base} su ${kcal(fabbisogno)} (${scartoFabbisogno(valore, fabbisogno)})`;
+}
+
+/**
+ * Average kcal per day against the need, over the days with entries: an estimate of the period.
+ * Only with a need and more than one day; null if no day has entries.
+ */
+function rigaMedia(giornate: Giornata[], fabbisogno: number | null): string | null {
+  const media = mediaKcal(giornate.map((g) => g.totali));
+  if (!fabbisogno || giornate.length < 2 || !media) return null;
+  return `**Media giornaliera**: ${confrontoKcal(media.media, fabbisogno)} · ${media.giorni} ${media.giorni === 1 ? "giorno registrato" : "giorni registrati"} su ${giornate.length}`;
 }
 
 /** Grams and share of kcal of each macro against the target split. */
@@ -50,7 +64,7 @@ function sezioneGiorno(g: Giornata, obiettivi: Obiettivi): string[] {
   if (!pasti.length) return [...righe, "Nessun alimento registrato.", ""];
 
   righe.push(
-    `**Totale: ${confrontoKcal(g.totali, obiettivi.fabbisogno)}**`,
+    `**Totale: ${confrontoKcal(g.totali.kcal, obiettivi.fabbisogno)}**`,
     "",
     confrontoMacro(g.totali, obiettivi),
     "",
@@ -102,6 +116,8 @@ export function markdownDiario(giornate: Giornata[], obiettivi: Obiettivi): stri
     `**Obiettivi**: fabbisogno ${obiettivi.fabbisogno ? `${kcal(obiettivi.fabbisogno)} kcal` : "non impostato"} · ripartizione carboidrati ${carboidrati}%, grassi ${grassi}%, proteine ${proteine}%`,
     "",
   ];
+  const media = rigaMedia(ordinate, obiettivi.fabbisogno);
+  if (media) righe.push(media, "");
 
   if (ordinate.length > 1) {
     righe.push(

@@ -1,8 +1,10 @@
 ---
 tipo: decisione
 stato: presa
-aggiornato: 2026-10-30
+aggiornato: 2026-11-30
 fonti:
+  - raw/compiled/kcal-avg/2026-11-30-obiettivo.md
+  - raw/compiled/kcal-avg/2026-11-30-decisioni-utente.md
   - raw/compiled/export-rework/2026-10-30-obiettivo.md
   - raw/compiled/export-rework/2026-10-30-condividi.md
   - raw/compiled/export-rework/2026-10-30-decisioni-utente.md
@@ -17,7 +19,7 @@ fonti:
 - Chi condivide sceglie la **durata**: 1 giorno, 1 settimana, 1 mese (30 giorni) o per sempre.
 - Il link punta a una **copia fissa**, salvata alla creazione: le modifiche successive al diario e agli obiettivi non la cambiano.
 - La copia contiene il **dettaglio completo**: totali del giorno e, per ogni pasto, alimenti con quantità, kcal e macro. Niente id interni, stato di archivio o suggerimenti.
-- L'opzione **Mostra il fabbisogno**, spenta di default, decide se si vedono pallini colorati e confronto con fabbisogno e macro. Se è spenta, obiettivi e fabbisogno non entrano nella copia.
+- L'opzione **Mostra il fabbisogno**, spenta di default, decide se si vedono pallini colorati, confronto con fabbisogno e macro e, con più di un giorno, la **media giornaliera delle kcal** del periodo condiviso (solo i giorni registrati, regola in [Prodotto](../business/prodotto.md)). Se è spenta, obiettivi e fabbisogno non entrano nella copia.
 - La pagina non mostra **di chi** è il diario.
 - I link attivi sono elencati nella pagina Esporta, dove si possono ricopiare e **revocare**. Revocarli cancella la copia, e un link scaduto o revocato non si distingue da uno inesistente.
 

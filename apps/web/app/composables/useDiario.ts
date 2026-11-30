@@ -5,6 +5,7 @@ import type {
   NuovoPasto,
   Obiettivi,
   RiepilogoGiorno,
+  StimaFabbisogno,
 } from "@calories-diary/shared";
 
 /** Calls of the diary (`/diario`) and of the user's goals (`/obiettivi`). Every write returns the day. */
@@ -42,7 +43,12 @@ export function useDiario() {
       api<Giornata>(`/diario/voci/${id}`, { method: "PATCH", body: { quantita }, ...scrivi }),
     eliminaVoce: (id: string) =>
       api<Giornata>(`/diario/voci/${id}`, { method: "DELETE", ...scrivi }),
+    salvaPeso: (giorno: string, kg: number) =>
+      api<Giornata>(`/diario/${giorno}/peso`, { method: "PUT", body: { kg }, ...scrivi }),
+    eliminaPeso: (giorno: string) =>
+      api<Giornata>(`/diario/${giorno}/peso`, { method: "DELETE", ...scrivi }),
     obiettivi: () => api<Obiettivi>("/obiettivi"),
+    stimaFabbisogno: () => api<StimaFabbisogno>("/obiettivi/stima"),
     salvaObiettivi: (dati: Obiettivi) =>
       api<Obiettivi>("/obiettivi", { method: "PUT", body: dati, ...scrivi }),
   };

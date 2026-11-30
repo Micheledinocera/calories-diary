@@ -73,6 +73,22 @@ describe("markdownDiario", () => {
     expect(md).toContain("## Martedì 20 ottobre 2026\n\nNessun alimento registrato.");
   });
 
+  it("con il fabbisogno riporta la media giornaliera dei soli giorni registrati", () => {
+    const md = markdownDiario(
+      [giornata("2026-10-19", 1800), giornata("2026-10-20"), giornata("2026-10-21", 2300)],
+      obiettivi,
+    );
+    expect(md).toContain(
+      "**Media giornaliera**: 2050 kcal su 2000 (50 in più) · 2 giorni registrati su 3",
+    );
+  });
+
+  it("senza fabbisogno o con un solo giorno non riporta la media", () => {
+    const due = [giornata("2026-10-19", 1800), giornata("2026-10-20", 2300)];
+    expect(markdownDiario(due, { ...obiettivi, fabbisogno: null })).not.toContain("Media");
+    expect(markdownDiario([giornata("2026-10-19", 1800)], obiettivi)).not.toContain("Media");
+  });
+
   it("restituisce una stringa vuota senza giorni", () => {
     expect(markdownDiario([], obiettivi)).toBe("");
   });

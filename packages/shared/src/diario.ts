@@ -59,16 +59,21 @@ export const pastoSchema = z.object({
 
 export type Pasto = z.infer<typeof pastoSchema>;
 
+/** Body weight of a day, in kg with one decimal. */
+export const kgSchema = z.number().min(20).max(400);
+
 /** Response of `GET /diario/:giorno` and of every diary write. */
 export const giornataSchema = z.object({
   giorno: giornoSchema,
   pasti: z.array(pastoSchema),
   totali: valoriSchema,
+  /** The weight of the day in kg, null if not recorded. */
+  peso: kgSchema.nullable(),
 });
 
 export type Giornata = z.infer<typeof giornataSchema>;
 
-/** Query of `GET /diario`: the days with at least one entry, for the calendar. */
+/** Query of `GET /diario`: the days with at least one entry or a weight, for the calendar. */
 export const intervalloGiorniSchema = z
   .object({ da: giornoSchema, a: giornoSchema })
   .refine(({ da, a }) => da <= a, { message: "da deve precedere a" })
@@ -81,6 +86,7 @@ export type IntervalloGiorni = z.infer<typeof intervalloGiorniSchema>;
 export const riepilogoGiornoSchema = z.object({
   giorno: giornoSchema,
   totali: valoriSchema,
+  peso: kgSchema.nullable(),
 });
 
 export type RiepilogoGiorno = z.infer<typeof riepilogoGiornoSchema>;
@@ -124,3 +130,10 @@ export const ordinePastiSchema = z.object({
 });
 
 export type OrdinePasti = z.infer<typeof ordinePastiSchema>;
+
+/** Body of `PUT /diario/:giorno/peso`: sets or changes the weight of the day (rounded to 0.1 kg). */
+export const pesoGiornoSchema = z.object({
+  kg: kgSchema,
+});
+
+export type PesoGiorno = z.infer<typeof pesoGiornoSchema>;

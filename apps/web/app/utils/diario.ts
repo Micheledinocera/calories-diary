@@ -5,6 +5,7 @@ import type {
   TipoPasto,
   Valori,
 } from "@calories-diary/shared";
+import { formattaValore } from "./alimenti";
 
 export const nomiPasti: Record<TipoPasto, string> = {
   colazione: "Colazione",
@@ -176,3 +177,41 @@ export function anelloMacro(
   const extra = fabbisogno ? Math.min(Math.max(totali.kcal - fabbisogno, 0) / fabbisogno, 1) : 0;
   return { spicchi, extra };
 }
+
+/** A body weight as the app shows it: "89 kg", "88,5 kg". */
+export const formattaPeso = (kg: number) => `${formattaValore(kg)} kg`;
+
+export interface MediaKcal {
+  /** Average kcal per day over the days with entries. */
+  media: number;
+  /** Days with entries, the base of the average. */
+  giorni: number;
+}
+
+/**
+ * Average kcal per day of a period, over the days with entries only: an empty day is a day not
+ * recorded, not a day of fasting, so it does not lower the average. Null if no day has entries.
+ */
+export function mediaKcal(totali: Pick<Valori, "kcal">[]): MediaKcal | null {
+  const registrati = totali.filter((t) => t.kcal > 0);
+  if (!registrati.length) return null;
+  const somma = registrati.reduce((s, t) => s + t.kcal, 0);
+  return { media: somma / registrati.length, giorni: registrati.length };
+}
+
+/** Gap between kcal and the need, rounded: "150 in meno", "80 in più", "in linea". */
+export function scartoFabbisogno(kcal: number, fabbisogno: number): string {
+  const differenza = Math.round(kcal - fabbisogno);
+  if (differenza === 0) return "in linea";
+  const valore = formattaValore(Math.abs(differenza));
+  return differenza > 0 ? `${valore} in più` : `${valore} in meno`;
+}
+
+/** "il 2 set", but "l'8 set" and "l'11 set": the article before a short day. */
+function conArticolo(giorno: string): string {
+  const testo = formattaGiornoBreve(giorno);
+  return /^(8|11)\b/.test(testo) ? `l'${testo}` : `il ${testo}`;
+}
+
+/** The period of the estimated need, from the first to the last weight: "tra il 2 set e l'8 dic". */
+export const periodoStima = (da: string, a: string) => `tra ${conArticolo(da)} e ${conArticolo(a)}`;
