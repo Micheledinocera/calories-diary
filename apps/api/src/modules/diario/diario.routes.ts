@@ -8,6 +8,7 @@ import {
   nuovoPastoSchema,
   nuovoPreferitoDaPastoSchema,
   ordinePastiSchema,
+  pesoGiornoSchema,
 } from "@calories-diary/shared";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Router } from "express";
@@ -76,6 +77,21 @@ export function diarioRouter(em: EntityManager): Router {
       res.json(await service.ordina(utenteCorrente(res).id, giorno, pasti));
     },
   );
+
+  router.put(
+    "/:giorno/peso",
+    valida({ params: parametriGiorno, body: pesoGiornoSchema }),
+    async (_req, res) => {
+      const { giorno } = datiValidati<typeof parametriGiorno>(res, "params");
+      const { kg } = datiValidati<typeof pesoGiornoSchema>(res, "body");
+      res.json(await service.salvaPeso(utenteCorrente(res).id, giorno, kg));
+    },
+  );
+
+  router.delete("/:giorno/peso", valida({ params: parametriGiorno }), async (_req, res) => {
+    const { giorno } = datiValidati<typeof parametriGiorno>(res, "params");
+    res.json(await service.eliminaPeso(utenteCorrente(res).id, giorno));
+  });
 
   router.delete("/pasti/:id", valida({ params: parametriId }), async (_req, res) => {
     const { id } = datiValidati<typeof parametriId>(res, "params");

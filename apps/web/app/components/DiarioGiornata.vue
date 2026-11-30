@@ -128,6 +128,14 @@ const erroreCaricamento = computed(() => (error.value ? normalizzaErrore(error.v
     <template v-else-if="data && totali">
       <RiepilogoGiornata :totali="totali" :obiettivi="obiettivi ?? null" :pesante="pesante" />
 
+      <PesoGiornata
+        :peso="data.peso"
+        :modificabile="modificabile"
+        :in-corso="inCorso"
+        @salva="(kg) => esegui(() => diario.salvaPeso(giorno, kg))"
+        @elimina="esegui(() => diario.eliminaPeso(giorno))"
+      />
+
       <div ref="lista" class="space-y-3">
         <DiarioPasto
           v-for="pasto in pasti"

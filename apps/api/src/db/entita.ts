@@ -4,6 +4,7 @@ import { UsoAlimento } from "../modules/alimenti/uso-alimento.entity.js";
 import { ProdottoCatalogo } from "../modules/catalogo/prodotto-catalogo.entity.js";
 import { Condivisione } from "../modules/condivisioni/condivisione.entity.js";
 import { Pasto } from "../modules/diario/pasto.entity.js";
+import { Peso } from "../modules/diario/peso.entity.js";
 import { Voce } from "../modules/diario/voce.entity.js";
 import { PastoPreferito } from "../modules/pasti-preferiti/pasto-preferito.entity.js";
 import { Tag } from "../modules/pasti-preferiti/tag.entity.js";
@@ -15,6 +16,7 @@ export const entita = [
   Utente,
   Pasto,
   Voce,
+  Peso,
   ProdottoCatalogo,
   Alimento,
   Porzione,
