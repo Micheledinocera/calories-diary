@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-11-20
+aggiornato: 2026-11-30
 fonti:
+  - raw/compiled/add-weight/2026-11-30-obiettivo.md
   - raw/compiled/tag-system/2026-11-20-implementazione.md
   - raw/compiled/minor-fixes/2026-10-30-ordinamenti.md
   - raw/compiled/meals/2026-10-30-modifiche.md
@@ -25,7 +26,7 @@ fonti:
 | File | Schemi / tipi | Uso |
 |---|---|---|
 | `src/health.ts` | `healthSchema`, `Health` | Risposta di `GET /health` |
-| `src/diario.ts` | `tipiPasto`, `tipiPastoPrincipali`, `tipoPastoSchema`, `giornoSchema`, `valoriSchema`, `voceSchema`, `pastoSchema`, `giornataSchema`, `intervalloGiorniSchema`, `riepilogoGiornoSchema`, `nuovaVoceSchema`, `nuovoPastoSchema`, `modificaVoceSchema`, `ordinePastiSchema` e tipi | DTO e body di `/diario` (vedi [Diario](../api/diario.md)); i tipi di pasto fissi stanno qui |
+| `src/diario.ts` | `tipiPasto`, `tipiPastoPrincipali`, `tipoPastoSchema`, `giornoSchema`, `valoriSchema`, `voceSchema`, `pastoSchema`, `giornataSchema`, `intervalloGiorniSchema`, `riepilogoGiornoSchema`, `nuovaVoceSchema`, `nuovoPastoSchema`, `modificaVoceSchema`, `ordinePastiSchema`, `kgSchema`, `pesoGiornoSchema` e tipi | DTO e body di `/diario` (vedi [Diario](../api/diario.md)); i tipi di pasto fissi stanno qui |
 | `src/obiettivi.ts` | `ripartizioneMacroSchema`, `ripartizionePredefinita` (50/30/20), `obiettiviSchema` e tipi | Body e risposta di `/obiettivi` (vedi [Obiettivi](../api/obiettivi.md)) |
 | `src/condivisioni.ts` | `MAX_GIORNI_EXPORT` (7), `durateCondivisione`, `nuovaCondivisioneSchema`, `condivisioneSchema`, `listaCondivisioniSchema`, `giornoCondivisoSchema`, `datiCondivisiSchema`, `vistaCondivisaSchema` e tipi | Body e risposte di `/condivisioni` e `/pubblico/:token` (vedi [Condivisioni](../api/condivisioni.md)); il limite di giorni vale anche per l'export |
 | `src/pasti-preferiti.ts` | `tagSchema`, `tagUsatoSchema`, `pastoPreferitoSchema`, `paginaPastiPreferitiSchema`, `nuovoPastoPreferitoSchema`, `autorePastiPreferitiSchema`, `ordinePastiPreferitiSchema`, `filtriPastiPreferitiSchema`, `nuovoPreferitoDaPastoSchema`, `aggiuntaPreferitoSchema`, `copiaGiornoSchema` e tipi | DTO e body di `/pasti-preferiti` (vedi [Pasti preferiti](../api/pasti-preferiti.md)) e delle rotte del diario che li usano, più la copia di una giornata. `tagSchema` normalizza un tag (trim, minuscolo, spazi singoli, 1–30 caratteri); `NuovoPastoPreferito` è il tipo di input (`tags` facoltativo) |
