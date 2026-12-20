@@ -2,6 +2,8 @@
 import type { NuovaVoce, Pasto, Valori, Voce } from "@calories-diary/shared";
 
 const props = defineProps<{
+  /** The day of the meal: the comparison with the favorite meals opens on it. */
+  giorno: string;
   pasto: Pasto;
   /** Same view for any day: read-only until "Modifica" (always editable today). */
   modificabile: boolean;
@@ -86,6 +88,12 @@ const coloriMacro = {
 
 const kcalSuggerite = computed(() => props.pasto.suggerite.reduce((t, v) => t + v.valori.kcal, 0));
 const spuntino = computed(() => props.pasto.tipo === "spuntino");
+
+// The meal against favorite meals, to see how the day would end and swap it ("Usa questo").
+const confronto = computed(() => ({
+  path: "/pasti-preferiti/confronto",
+  query: { giorno: props.giorno, tipo: props.pasto.tipo, pasto: props.pasto.id ?? undefined },
+}));
 </script>
 
 <template>
@@ -253,6 +261,15 @@ const spuntino = computed(() => props.pasto.tipo === "spuntino");
         @click="sceltaPreferito = true"
       >
         Aggiungi preferito
+      </UButton>
+      <UButton
+        icon="i-lucide-columns-3"
+        variant="ghost"
+        size="sm"
+        :to="confronto"
+        :disabled="inCorso"
+      >
+        Confronta
       </UButton>
     </div>
 
