@@ -17,11 +17,11 @@
     "lint": "eslint . && bun --filter @calories-diary/web lint",
     "format": "prettier --write .",
     "test": "bun --filter \"@calories-diary/*\" test",
-    "db:migrate": "bun --filter @calories-diary/api migration:up",
-    "db:seed": "bun --filter @calories-diary/api seed",
-    "db:seed:demo": "bun --filter @calories-diary/api seed:demo",
-    "utente:crea": "bun --filter @calories-diary/api utente:crea",
-    "utente:admin": "bun --filter @calories-diary/api utente:admin"
+    "db:migrate": "bun run --cwd apps/api migration:up",
+    "db:seed": "bun run --cwd apps/api seed",
+    "db:seed:demo": "bun run --cwd apps/api seed:demo",
+    "utente:crea": "bun run --cwd apps/api utente:crea",
+    "utente:admin": "bun run --cwd apps/api utente:admin"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
