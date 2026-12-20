@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-10-25
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
+  - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
   - raw/compiled/first-develop/setup-progetto.md
   - raw/compiled/first-develop/2026-10-25-decisioni-e-piano.md
   - raw/compiled/first-develop/2026-10-25-ruolo-monorepo.md
@@ -11,7 +13,7 @@ fonti:
 
 # Architettura
 
-Monorepo pnpm con due applicazioni e un pacchetto condiviso. Le scelte di fondo sono nelle decisioni [server come fonte di verità](./decisione-server-fonte-di-verita.md) e [autenticazione](./decisione-autenticazione.md).
+Monorepo bun con due applicazioni e un pacchetto condiviso. Le scelte di fondo sono nelle decisioni [server come fonte di verità](./decisione-server-fonte-di-verita.md) e [autenticazione](./decisione-autenticazione.md).
 
 ## Componenti
 
@@ -25,9 +27,7 @@ flowchart LR
   subgraph Back-end
     API["API Express (apps/api)"]
     PG[("PostgreSQL")]
-    RD[("Redis<br/>cache e rate limit")]
     API <--> PG
-    API <--> RD
   end
   OFF["Open Food Facts<br/>(provider esterno)"]
   PWA -- "HTTPS + JSON<br/>(dati, lookup)" --> API
@@ -39,8 +39,7 @@ flowchart LR
 | `apps/web` | PWA (SPA statica) installabile, interfaccia in italiano. Legge e scrive tramite l'API; offline mostra i dati in cache | [tecnico/web](../tecnico/web/index.md) |
 | `apps/api` | Unico punto di accesso ai dati e ai provider esterni. Moduli per dominio | [tecnico/api](../tecnico/api/index.md) |
 | `packages/shared` | Contratti dell'API: schemi zod e tipi | [tecnico/shared](../tecnico/shared/index.md) |
-| PostgreSQL | Dati persistenti (alimenti, diario, pasti) | Migrazioni versionate |
-| Redis | Cache delle risposte dei provider, rate limit | Prefisso chiavi per ambiente |
+| PostgreSQL | Dati persistenti (alimenti, diario, pasti), anche i contatori del limite dei login | Migrazioni versionate |
 
 ## Flussi principali
 

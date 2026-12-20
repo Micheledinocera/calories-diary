@@ -1,8 +1,12 @@
 ---
 tipo: decisione
-stato: in analisi
+stato: presa
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-decisione-orm.md
+  - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
+  - raw/compiled/supabase-prototype/2026-12-20-obiettivo.md
   - raw/compiled/study-supabase/2026-12-20-obiettivo.md
   - raw/compiled/study-supabase/2026-12-20-analisi.md
   - raw/compiled/study-supabase/2026-12-20-semplificazioni.md
@@ -11,7 +15,7 @@ fonti:
 
 # Spostamento su Supabase
 
-I servizi gratuiti usati oggi ([Deploy](./deploy.md): Render, Neon, Upstash, GHCR) danno spesso errori. Lo studio valuta di portare l'API in una Edge Function di Supabase e il database sul Postgres di Supabase, togliendo l'infrastruttura che non serve a un'app personale usata da poche persone. Finché non è implementato, vale quanto descritto in [Deploy](./deploy.md) e [Scelte di deploy](./decisione-deploy.md).
+I servizi gratuiti usati oggi ([Deploy](./deploy.md): Render, Neon, Upstash, GHCR) danno spesso errori. Lo studio valuta di portare l'API in una Edge Function di Supabase e il database sul Postgres di Supabase, togliendo l'infrastruttura che non serve a un'app personale usata da poche persone. Finché il passaggio non è completo, in produzione vale quanto descritto in [Deploy](./deploy.md) e [Scelte di deploy](./decisione-deploy.md).
 
 ## Già deciso
 
@@ -32,23 +36,28 @@ Tutto il back-end è portabile: Express 5 gira in una Edge Function (esempio uff
 
 Limiti del piano Free che contano (https://supabase.com/docs/guides/functions/limits, verificati il 2026-12-20): 256 MB di memoria e 2 s di CPU per worker, 500.000 invocazioni al mese, disco di 2 GB, progetto in pausa dopo 7 giorni di poca attività (si riattiva a mano), pooler in modalità transaction senza prepared statement, `verify_jwt = false` necessario per usare i nostri token.
 
-## Da decidere: ORM
+## ORM: MikroORM
 
-| Opzione | Pro | Contro |
-|---|---|---|
-| **MikroORM** dentro la Edge Function | Nessuna riscrittura di entità e service; migrazioni e test invariati | Nessuna guida per Deno o Supabase (solo per Cloudflare Workers, con funzioni pre-compilate); costo di avvio a ogni cold start da misurare |
-| **Drizzle + postgres.js** | Strada documentata da Supabase per database ed Edge Functions; leggero all'avvio; `drizzle-kit pull` ricava lo schema dal database di oggi | Riscrittura dei service (~1.300 righe) senza unit of work; i test HTTP fanno da verifica |
+Confermato dall'utente il 2026-12-20, dopo il prototipo: l'API resta su **MikroORM** anche nella Edge Function. Drizzle + postgres.js (riscrittura dei service, ~1.300 righe) è scartato.
 
-Kysely è un'alternativa più minimale, ma Supabase non la documenta.
+Il criterio era: si tiene MikroORM se gira senza aggiustamenti fragili e il cold start è accettabile. Sul progetto di prova (Francoforte, Postgres 17):
 
-**Criterio**: prima un prototipo, cioè una feature di codice su un progetto Supabase di prova, con l'API attuale e MikroORM. Se gira senza aggiustamenti fragili e il cold start è accettabile si tiene MikroORM, altrimenti si passa a Drizzle. Poi si spostano i dati da Neon con dump e restore e si spengono i vecchi servizi.
+- tutto il giro funziona: login, diario, alimenti, obiettivi, pasti preferiti, barcode da Open Food Facts, scritture, cambio password, limite dei login;
+- tempi: prima chiamata dopo inattività ~1 s (boot del runtime ~230 ms + avvio dell'app ~70 ms + connessione), a caldo 100–180 ms, login ~450 ms; il worker si spegne dopo circa un minuto senza richieste;
+- scrypt a 128 MiB (N=2^17) regge nei 256 MB del worker; MikroORM sul Transaction pooler funziona senza modifiche;
+- quattro aggiustamenti, descritti in [Struttura dell'API](../tecnico/api/struttura.md#edge-function-di-supabase): `sslmode=no-verify` per il certificato del pooler, `process.env` scrivibile per MikroORM, `Buffer` da `node:buffer`, log di pino via `console.log`. Solo il secondo è fragile (dipende da un dettaglio interno di MikroORM), ed è una riga isolata in `edge.ts`: se si rompe, la funzione non parte e si vede subito.
+
+Il workspace si importa con un bundle (`bun edge:bundle`): il nostro codice e `packages/shared` in un file, le dipendenze npm mappate nel `deno.json` della funzione.
+
+## Stato dell'implementazione
+
+Fatto: Redis tolto dall'API (limite dei login su colonne di `utente`), Edge Function `api` e prototipo su un progetto Supabase di prova. Da fare, in una feature successiva: il web verso la funzione (`NUXT_PUBLIC_API_BASE`, CORS), il deploy con migrazioni, `supabase functions deploy` e smoke test su `/health`, il backup notturno da Supabase, il passaggio dei dati da Neon e la dismissione di Render, Neon, Upstash, GHCR e dell'immagine Docker.
 
 ## Domande aperte
 
-- scrypt usa 128 MiB (N=2^17) su 256 MB del worker: da provare. Se non regge si scende a N=2^16; i parametri sono salvati nell'hash, quindi si ricalcola al login senza invalidare le password.
-- pino e pino-http su Deno: da provare; in alternativa log JSON su `console`.
-- La Edge Function può importare il workspace pnpm (`@calories-diary/shared`, `apps/api/src`) o serve un bundle o una import map?
-- `supabase functions serve` richiede lo stack locale completo avviato?
-- Il `pg_dump` notturno conta come attività che evita la pausa del progetto?
-- Versione di Postgres su Supabase e compatibilità con il `pg_dump` 18 del backup e del restore iniziale.
-- Region: Francoforte anche per Supabase, come oggi.
+- Progetto di produzione: si usa quello di prova o se ne crea uno nuovo?
+- Certificato del pooler: oggi TLS senza verifica (`sslmode=no-verify`); passare a pg la CA di Supabase sarebbe più sicuro.
+- Supabase ha **Postgres 17**, backup e Docker locale il 18: il `pg_dump` 18 del backup e del passaggio da Neon va provato con un restore su 17 (o il dump si fa con il client 17).
+- Il `pg_dump` notturno conta come attività che evita la pausa del progetto dopo 7 giorni?
+- `supabase functions serve` (stack locale completo in Docker) non è stato provato: in locale il bundle si prova con Deno, ma alcuni limiti del runtime si vedono solo dopo il deploy.
+- Memoria usata dal worker: il CLI non la mostra; eventualmente dal pannello.
