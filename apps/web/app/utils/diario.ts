@@ -207,6 +207,18 @@ export function scartoFabbisogno(kcal: number, fabbisogno: number): string {
   return differenza > 0 ? `${valore} in più` : `${valore} in meno`;
 }
 
+/**
+ * The gap of scartoFabbisogno plus the same gap as a share of the need: "150 in meno · −8%",
+ * "160 in più · +8%". The share is left out when it rounds to 0% ("9 in meno", "in linea").
+ */
+export function scartoConPercentuale(kcal: number, fabbisogno: number): string {
+  const scarto = scartoFabbisogno(kcal, fabbisogno);
+  // Rounded on the absolute value, so that 7.5% under and over the need both read 8%.
+  const percentuale = Math.round((Math.abs(kcal - fabbisogno) / fabbisogno) * 100);
+  if (percentuale === 0) return scarto;
+  return `${scarto} · ${kcal > fabbisogno ? "+" : "−"}${percentuale}%`;
+}
+
 /** "il 2 set", but "l'8 set" and "l'11 set": the article before a short day. */
 function conArticolo(giorno: string): string {
   const testo = formattaGiornoBreve(giorno);

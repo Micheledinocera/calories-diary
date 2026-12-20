@@ -1,7 +1,11 @@
 ---
 tipo: info
-aggiornato: 2026-11-30
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/compare-meals/2026-12-20-obiettivo.md
+  - raw/compiled/compare-meals/2026-12-20-implementazione.md
+  - raw/compiled/sort-options/2026-12-20-obiettivo.md
+  - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/add-weight/2026-11-30-obiettivo.md
   - raw/compiled/add-weight/2026-11-30-regole.md
   - raw/compiled/other-fixes/2026-11-04-obiettivo.md
@@ -60,7 +64,7 @@ Tutte dietro `richiediAutenticazione`, sempre sul diario dell'utente corrente. O
 | `GET /diario?da=&a=` | Riepiloghi per il calendario: i giorni con almeno una voce o un peso nell'intervallo (al massimo un anno), con i totali (a zero se c'è solo il peso) e `peso` (kg o `null`) |
 | `GET /diario/:giorno` | La `Giornata`: pasti in ordine, voci, totali per pasto e per giorno, `peso` (kg o `null`). Un pasto principale vuoto ha in `suggerite` le voci dello stesso pasto del giorno prima (alimenti archiviati dall'utente esclusi). Il flag `archiviato` di ogni voce è quello dell'utente |
 | `POST /diario/:giorno/pasti` | Body `{ tipo, voci? }`. Per un principale aggiunge le voci al pasto esistente (o lo crea); `spuntino` crea sempre un nuovo spuntino in fondo alla giornata |
-| `POST /diario/:giorno/preferiti` | Body `{ preferito, tipo, pasto? }`: riempie con un pasto preferito uno spuntino salvato (`pasto`) o il pasto `tipo`. Vedi [Pasti preferiti nel diario](#pasti-preferiti-nel-diario) |
+| `POST /diario/:giorno/preferiti` | Body `{ preferito, tipo, pasto?, sostituisci? }`: riempie con un pasto preferito un pasto salvato (`pasto`, obbligatorio per uno spuntino) o il pasto `tipo`; con `sostituisci: true` ne sostituisce le voci. Vedi [Pasti preferiti nel diario](#pasti-preferiti-nel-diario) |
 | `POST /diario/:giorno/copia` | Body `{ da }`: aggiunge al giorno le voci del giorno `da`, senza togliere quelle presenti. Ogni principale va nello stesso pasto, ogni spuntino diventa un nuovo spuntino in fondo. Alimenti archiviati dall'utente esclusi; il collegamento ai preferiti non si copia. 400 `STESSO_GIORNO`, 409 `GIORNO_VUOTO` |
 | `PUT /diario/:giorno/ordine` | Body `{ pasti: id[] }`: tutti i pasti salvati del giorno nel nuovo ordine. 400 `ORDINE_NON_VALIDO` se ne manca uno o se colazione, pranzo e cena cambiano ordine tra loro |
 | `PUT /diario/:giorno/peso` | Body `{ kg }` (20–400): registra il peso del giorno o lo sostituisce |
@@ -79,5 +83,6 @@ Errori propri: 404 `NON_TROVATO` per pasti o voci inesistenti o di un altro uten
 
 `Pasto.preferito` vuol dire "questo pasto è identico a quel preferito"; nel DTO è `{ id, nome, mio }` oppure `null`.
 
-- **Si collega** salvando il pasto come preferito, o aggiungendo un preferito a un pasto vuoto. Un preferito si aggiunge solo a un pasto vuoto: altrimenti 409 `PASTO_NON_VUOTO`. Gli alimenti archiviati dall'utente si saltano, come in "Come ieri": in quel caso il pasto non è identico e resta scollegato; se non resta nulla, 409 `PREFERITO_VUOTO`.
+- **Conta come uso**: ogni aggiunta di un preferito incrementa `utilizzi` e aggiorna `ultimoUso` nel suo [uso](./pasti-preferiti.md#entità-usopastopreferito) per l'utente (la riga si crea al primo uso), anche se alcuni alimenti archiviati vengono saltati. Due aggiunte simultanee dello stesso preferito alla prima volta danno 409 `CONFLITTO`.
+- **Si collega** salvando il pasto come preferito, o aggiungendo un preferito a un pasto vuoto. Un preferito si aggiunge solo a un pasto vuoto: altrimenti 409 `PASTO_NON_VUOTO`, a meno di `sostituisci: true` ("Usa questo" del [confronto](../web/app.md)): allora, nella stessa scrittura, le voci del pasto si tolgono come in `svuotaPasto` (l'uso dei loro alimenti scende) e arrivano quelle del preferito; il pasto tiene id e posizione. Gli alimenti archiviati dall'utente si saltano, come in "Come ieri": in quel caso il pasto non è identico e resta scollegato; se non resta nulla, 409 `PREFERITO_VUOTO`.
 - **Si scollega** quando cambiano le voci: aggiunta, rimozione, quantità diversa, pasto svuotato (`aggiungiVoci`, `modificaVoce`, `eliminaVoce`, `svuotaPasto`), oppure quando l'autore cambia le voci del preferito. Salvare la stessa quantità o rinominare il preferito non scollega.

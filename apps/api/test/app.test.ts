@@ -299,8 +299,9 @@ describe("/alimenti", () => {
     // The pool is shared with the demo test, which may run alongside: check only these foods.
     const cerca = async (q: string) =>
       (
-        (await request(app).get("/alimenti").query({ q, ordine: "nome" }).set(auth).expect(200))
-          .body.elementi as { nome: string }[]
+        (await request(app).get("/alimenti").query({ q }).set(auth).expect(200)).body.elementi as {
+          nome: string;
+        }[]
       ).map((a) => a.nome);
     expect(await cerca("greco")).toContain("Yogurt greco");
     expect(await cerca("FAGE")).toContain("Yogurt greco");
@@ -309,26 +310,31 @@ describe("/alimenti", () => {
     expect(await cerca("100%")).toEqual([]);
   });
 
-  it("ordina per nome e divide l'elenco in pagine", async () => {
+  it("ordina per kcal e divide l'elenco in pagine", async () => {
     // The pool is shared with the demo test: only these foods, found by their prefix.
-    const primo = (await crea({ ...yogurt, nome: "Ordine B" }).expect(201)).body.id as string;
-    const secondo = (await crea({ ...yogurt, nome: "Ordine C" }).expect(201)).body.id as string;
-    const terzo = (await crea({ ...yogurt, nome: "Ordine A" }).expect(201)).body.id as string;
+    const kcal = (k: number) => ({ ...yogurt.valoriPer100, kcal: k });
+    const primo = (await crea({ ...yogurt, nome: "Ordine B", valoriPer100: kcal(50) }).expect(201))
+      .body.id as string;
+    const secondo = (
+      await crea({ ...yogurt, nome: "Ordine C", valoriPer100: kcal(150) }).expect(201)
+    ).body.id as string;
+    const terzo = (await crea({ ...yogurt, nome: "Ordine A", valoriPer100: kcal(100) }).expect(201))
+      .body.id as string;
     const ordinati = async (ordine: string) =>
       (
         (await request(app).get("/alimenti").query({ q: "Ordine ", ordine }).set(auth).expect(200))
           .body.elementi as { id: string }[]
       ).map((a) => a.id);
 
-    expect(await ordinati("nome")).toEqual([terzo, primo, secondo]);
-    expect(await ordinati("nomeDesc")).toEqual([secondo, primo, terzo]);
+    expect(await ordinati("kcal")).toEqual([primo, terzo, secondo]);
+    expect(await ordinati("kcalDesc")).toEqual([secondo, terzo, primo]);
     await request(app).get("/alimenti?ordine=casuale").set(auth).expect(400);
 
     const seconda = paginaAlimentiSchema.parse(
       (
         await request(app)
           .get("/alimenti")
-          .query({ q: "Ordine ", ordine: "nome", pagina: 2, limite: 2 })
+          .query({ q: "Ordine ", ordine: "kcal", pagina: 2, limite: 2 })
           .set(auth)
           .expect(200)
       ).body,
@@ -337,17 +343,19 @@ describe("/alimenti", () => {
     expect(seconda.elementi.map((a) => a.id)).toEqual([secondo]);
   });
 
-  it("i recenti mostrano anche gli alimenti mai usati, per nome", async () => {
-    const res = await request(app)
-      .get("/alimenti")
-      .query({ q: "Ordine ", ordine: "recenti" })
-      .set(auth)
-      .expect(200);
-    expect(res.body.elementi.map((a: { nome: string }) => a.nome)).toEqual([
-      "Ordine A",
-      "Ordine B",
-      "Ordine C",
-    ]);
+  it("i più usati mostrano anche gli alimenti mai usati, per nome, anche con un ordine tolto", async () => {
+    for (const ordine of ["uso", "recenti", "nome"]) {
+      const res = await request(app)
+        .get("/alimenti")
+        .query({ q: "Ordine ", ordine })
+        .set(auth)
+        .expect(200);
+      expect(res.body.elementi.map((a: { nome: string }) => a.nome)).toEqual([
+        "Ordine A",
+        "Ordine B",
+        "Ordine C",
+      ]);
+    }
   });
 
   it("condivide gli alimenti: tutti li vedono e li correggono, solo l'autore li elimina", async () => {

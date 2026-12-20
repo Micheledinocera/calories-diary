@@ -1756,6 +1756,144 @@
       "comment": null
     },
     {
+      "name": "uso_pasto_preferito",
+      "schema": "public",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "pasto_preferito_id": {
+          "name": "pasto_preferito_id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "ultimo_uso": {
+          "name": "ultimo_uso",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "utente_id": {
+          "name": "utente_id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "utilizzi": {
+          "name": "utilizzi",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": ["pasto_preferito_id"],
+          "composite": false,
+          "constraint": false,
+          "keyName": "uso_pasto_preferito_pasto_preferito_id_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": ["id"],
+          "composite": false,
+          "constraint": true,
+          "keyName": "uso_pasto_preferito_pkey",
+          "primary": true,
+          "unique": true
+        },
+        {
+          "columnNames": ["utente_id", "pasto_preferito_id"],
+          "composite": true,
+          "constraint": true,
+          "keyName": "uso_pasto_preferito_utente_id_pasto_preferito_id_unique",
+          "primary": false,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "triggers": [],
+      "foreignKeys": {
+        "uso_pasto_preferito_pasto_preferito_id_foreign": {
+          "columnNames": ["pasto_preferito_id"],
+          "constraintName": "uso_pasto_preferito_pasto_preferito_id_foreign",
+          "localTableName": "public.uso_pasto_preferito",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.pasto_preferito",
+          "deleteRule": "cascade"
+        },
+        "uso_pasto_preferito_utente_id_foreign": {
+          "columnNames": ["utente_id"],
+          "constraintName": "uso_pasto_preferito_utente_id_foreign",
+          "localTableName": "public.uso_pasto_preferito",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.utente",
+          "deleteRule": "cascade"
+        }
+      },
+      "comment": null
+    },
+    {
       "name": "utente",
       "schema": "public",
       "columns": {

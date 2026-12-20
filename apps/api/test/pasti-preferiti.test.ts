@@ -140,25 +140,37 @@ describe("/pasti-preferiti", () => {
     expect(await elenca({ q: "100%_inesistente" })).toEqual([]);
   });
 
-  it("ordina per nome e per data di inserimento", async () => {
+  it("ordina per uso e per kcal del pasto, e divide l'elenco in pagine", async () => {
     const prefisso = `Ordine ${randomUUID().slice(0, 8)}`;
-    const voci = [{ alimento: pane, quantita: 100 }];
-    const primo = (await crea(`${prefisso} B`, voci).expect(201)).body.id as string;
-    const secondo = (await crea(`${prefisso} C`, voci).expect(201)).body.id as string;
-    const terzo = (await crea(`${prefisso} A`, voci).expect(201)).body.id as string;
-    const ordinati = async (ordine: string) =>
-      (await elenca({ q: prefisso, ordine })).map((p) => p.id);
+    const conPane = (quantita: number) => [{ alimento: pane, quantita }];
+    const primo = (await crea(`${prefisso} B`, conPane(100)).expect(201)).body.id as string;
+    const secondo = (await crea(`${prefisso} C`, conPane(200)).expect(201)).body.id as string;
+    const terzo = (await crea(`${prefisso} A`, conPane(50)).expect(201)).body.id as string;
+    const ordinati = async (ordine?: string) =>
+      (await elenca(ordine ? { q: prefisso, ordine } : { q: prefisso })).map((p) => p.id);
 
-    expect(await ordinati("nome")).toEqual([terzo, primo, secondo]);
-    expect(await ordinati("nomeDesc")).toEqual([secondo, primo, terzo]);
-    expect(await ordinati("inseritiRecenti")).toEqual([terzo, secondo, primo]);
-    expect(await ordinati("inseritiLontani")).toEqual([primo, secondo, terzo]);
+    expect(await ordinati("kcal")).toEqual([terzo, primo, secondo]);
+    expect(await ordinati("kcalDesc")).toEqual([secondo, primo, terzo]);
+    // Never used: by name; an old order falls back to the default.
+    expect(await ordinati()).toEqual([terzo, primo, secondo]);
+    expect(await ordinati("inseritiRecenti")).toEqual([terzo, primo, secondo]);
+
+    // Used twice and once: most used first, then the unused one; another user's use is theirs.
+    await aggiungi("2027-02-01", { preferito: secondo, tipo: "pranzo" }).expect(200);
+    await aggiungi("2027-02-02", { preferito: secondo, tipo: "pranzo" }).expect(200);
+    await aggiungi("2027-02-01", { preferito: primo, tipo: "cena" }).expect(200);
+    expect(await ordinati("uso")).toEqual([secondo, primo, terzo]);
+    expect((await elenca({ q: prefisso }, altro)).map((p) => p.id)).toEqual([
+      terzo,
+      primo,
+      secondo,
+    ]);
 
     const seconda = paginaPastiPreferitiSchema.parse(
       (
         await request(app)
           .get("/pasti-preferiti")
-          .query({ q: prefisso, ordine: "nome", pagina: 2, limite: 2 })
+          .query({ q: prefisso, ordine: "kcal", pagina: 2, limite: 2 })
           .set(auth)
           .expect(200)
       ).body,
@@ -334,6 +346,34 @@ describe("POST /diario/:giorno/preferiti", () => {
     const g = giornataSchema.parse(res.body);
     expect(g.pasti.filter((p) => p.tipo === "spuntino")).toHaveLength(1);
     expect(g.pasti.at(-1)!.voci).toHaveLength(1);
+  });
+
+  it("su un pasto con voci rifiuta, oppure sostituisce le voci con sostituisci", async () => {
+    const vecchio = await creaAlimento(auth, "Da sostituire");
+    const { id } = (await crea("Sostituto", [{ alimento: pane, quantita: 40 }]).expect(201)).body;
+    const giorno = "2027-03-01";
+    const scritto = await request(app)
+      .post(`/diario/${giorno}/pasti`)
+      .set(auth)
+      .send({ tipo: "pranzo", voci: [{ alimento: vecchio, quantita: 100 }] })
+      .expect(200);
+    const pranzo = pranzoDi(scritto.body);
+
+    const pieno = await aggiungi(giorno, { preferito: id, tipo: "pranzo" }).expect(409);
+    expect(pieno.body.errore.codice).toBe("PASTO_NON_VUOTO");
+
+    const res = await aggiungi(giorno, {
+      preferito: id,
+      tipo: "pranzo",
+      pasto: pranzo.id,
+      sostituisci: true,
+    }).expect(200);
+    const sostituito = pranzoDi(res.body);
+    expect(sostituito.id).toBe(pranzo.id);
+    expect(sostituito.voci.map((v) => [v.alimento.id, v.quantita])).toEqual([[pane, 40]]);
+    expect(sostituito.preferito?.id).toBe(id);
+    // The replaced food is no longer used: it can be deleted again.
+    expect((await request(app).get(`/alimenti/${vecchio}`).set(auth)).body.utilizzi).toBe(0);
   });
 
   it("salta gli alimenti archiviati dall'utente, e rifiuta se non resta nulla", async () => {

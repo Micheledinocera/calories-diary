@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-11-20
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/sort-options/2026-12-20-obiettivo.md
+  - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/tag-system/2026-11-20-decisioni-utente.md
   - raw/compiled/minor-fixes/2026-10-30-obiettivo.md
   - raw/compiled/meals/2026-10-30-pasti-preferiti.md
@@ -42,7 +44,7 @@ Chi può fare cosa su un alimento del pool:
 | Archiviare | Chiunque | **Solo per sé**: lo nasconde dalla propria ricerca ("nascondi per me") |
 | Eliminare | Solo l'autore | Solo se nessun diario e nessun pasto preferito, di nessun utente, lo usa |
 
-"Recenti" e "Più usati" restano **per utente**: ognuno vede i propri.
+"Più usati" resta **per utente**: ognuno vede i propri.
 
 ## Fonti
 
@@ -76,7 +78,7 @@ Chi può fare cosa su un alimento del pool:
 - **Valori ricalcolati**: ogni voce del diario salva solo alimento e quantità. Kcal e macro si calcolano sempre dai valori attuali dell'alimento: correggere un alimento cambia anche i totali dei giorni passati. (Sostituisce la regola precedente dei valori congelati, per decisione dell'utente nella feature `diary`.)
 - Per questo gli alimenti usati nel diario di qualcuno non si eliminano mai: si **archiviano** (nascosti dalla ricerca di chi li archivia, ancora visibili nei giorni in cui sono stati usati). Un alimento mai usato si può eliminare, solo da chi l'ha creato.
 - Calcolo: `valore_per_100 × grammi / 100`. L'arrotondamento si applica solo in visualizzazione.
-- Per "Recenti" e "Più usati" si tengono, per ogni utente e alimento, data dell'ultimo uso e numero di utilizzi.
+- Per "Più usati" si tengono, per ogni utente e alimento, data dell'ultimo uso e numero di utilizzi; lo stesso per ogni utente e pasto preferito (vedi [Prodotto](./prodotto.md)).
 
 ## Modello dati (bozza)
 
