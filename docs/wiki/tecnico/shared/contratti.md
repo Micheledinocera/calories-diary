@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
+  - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
   - raw/compiled/compare-meals/2026-12-20-obiettivo.md
   - raw/compiled/compare-meals/2026-12-20-implementazione.md
   - raw/compiled/sort-options/2026-12-20-obiettivo.md
@@ -45,4 +47,4 @@ Convenzione: per ogni contratto uno schema `xSchema` e il tipo `X = z.infer<type
 
 ## Build
 
-Il pacchetto si compila in `dist/` (`exports` punta al JS compilato): lo fa il `postinstall` della root, e `pnpm dev` lo tiene in watch. API e web importano il JS compilato, senza alias né condizioni custom.
+Il pacchetto si compila in `dist/` (`exports` punta al JS compilato): lo fa il `postinstall` della root, e `bun dev` lo tiene in watch. API e web importano il JS compilato, senza alias né condizioni custom. Il bundle della [Edge Function](../api/struttura.md#edge-function-di-supabase) lo include, perché Deno non risolve il workspace.

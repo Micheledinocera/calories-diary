@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-11-04
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
+  - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
   - raw/compiled/deploy/2026-10-26-obiettivo.md
   - raw/compiled/deploy/2026-10-26-roadmap.md
   - raw/compiled/deploy/2026-10-26-checklist-manuale.md
@@ -15,7 +17,7 @@ fonti:
 
 # Deploy
 
-Dove gira l'app in produzione, come ci arriva il codice e come si protegge il database. Il perché delle scelte è in [Scelte di deploy](./decisione-deploy.md); gli ambienti in [Sviluppo, check e ambienti](./sviluppo-e-ambienti.md). È in analisi lo [spostamento su Supabase](./decisione-supabase.md), che sostituirebbe Render, Neon, Upstash e GHCR.
+Dove gira l'app in produzione, come ci arriva il codice e come si protegge il database. Il perché delle scelte è in [Scelte di deploy](./decisione-deploy.md); gli ambienti in [Sviluppo, check e ambienti](./sviluppo-e-ambienti.md). È in corso lo [spostamento su Supabase](./decisione-supabase.md), che sostituirà Render, Neon e GHCR: per ora c'è solo un prototipo su un progetto di prova.
 
 ## Mappa
 
@@ -27,9 +29,10 @@ Tutto su piani gratuiti, in Europa e nella stessa zona (Francoforte), così l'AP
 | API (immagine Docker) | Render, web service Free da immagine esistente, Frankfurt, health check `/health` | Workflow `deploy-api.yml` |
 | Immagine dell'API | GHCR, `ghcr.io/micheledinocera/calories-diary-api`, pacchetto **pubblico** | Push dal workflow con `GITHUB_TOKEN` |
 | PostgreSQL | Neon Free, `aws-eu-central-1` | Connessione **pooled** per l'API, **diretta** per migrazioni e backup |
-| Redis | Upstash Free, `eu-central-1` | URL `rediss://` (TLS), prefisso `calories-diary:prod:` |
 
 Il web chiama l'API direttamente (dominio diverso, CORS con `CORS_ORIGINS`; la wildcard per le preview Vercel resta possibile, ma le preview sono spente). L'indirizzo dell'API entra nel bundle alla build (`NUXT_PUBLIC_API_BASE`): se cambia, va rifatta la build su Vercel.
+
+Redis (Upstash Free) non è più usato dall'API: si spegne dopo la release che porta in produzione la sua rimozione.
 
 ## Pipeline dell'API
 
@@ -47,12 +50,12 @@ Non c'è staging, e su `develop` il workflow non parte. Anche l'avvio manuale (`
 Nomi delle variabili; i valori stanno solo nei pannelli dei servizi e nei secret di GitHub.
 
 - **GitHub**, environment `production` (branch ammessi `main` e `develop`: il backup schedulato gira sul branch di default): secret `DATABASE_URL_DIRECT`, `RENDER_DEPLOY_HOOK`; variabili `API_URL`, `BACKUP_AGE_RECIPIENT`.
-- **Render**: `NODE_ENV`, `DATABASE_URL` (pooled), `REDIS_URL`, `REDIS_PREFIX`, `CORS_ORIGINS`, `JWT_SECRET`, `LOG_LEVEL`, `OFF_BASE_URL`, `OFF_CONTATTO`. `PORT` la imposta Render, `APP_VERSION` è nell'immagine. Significato in [Struttura dell'API](../tecnico/api/struttura.md).
-- **Vercel** (Production; le variabili di Preview restano ma non servono finché le preview sono spente): `NUXT_PUBLIC_API_BASE`, `ENABLE_EXPERIMENTAL_COREPACK=1` (usa il pnpm del campo `packageManager`; senza, Vercel sceglie la versione dal lockfile e potrebbe prenderne una che non conosce `allowBuilds`). Build command `pnpm build`; branch di produzione `main` (di default Vercel prende `develop`, il branch di default del repo). In `apps/web/vercel.json`, `git.deploymentEnabled` spegne il deploy automatico su ogni branch (`"**": false`) tranne `main` (`"main": true`; se un branch combacia con più regole basta un `true`): niente build e niente mail di errore da `develop`, feature o PR, che si provano in locale. Vale per i commit che contengono il file.
+- **Render**: `NODE_ENV`, `DATABASE_URL` (pooled), `CORS_ORIGINS`, `JWT_SECRET`, `LOG_LEVEL`, `OFF_BASE_URL`, `OFF_CONTATTO`. `PORT` la imposta Render, `APP_VERSION` è nell'immagine. Significato in [Struttura dell'API](../tecnico/api/struttura.md).
+- **Vercel** (Production; le variabili di Preview restano ma non servono finché le preview sono spente): `NUXT_PUBLIC_API_BASE`. Vercel sceglie bun dal `bun.lock`; in `apps/web/vercel.json` `installCommand` fissa la versione (`bunx bun@1.4.5 install --frozen-lockfile`, quella del container di Vercel può essere più vecchia) e `buildCommand` è `bun run build`, che vincono sulle impostazioni del pannello. `ENABLE_EXPERIMENTAL_COREPACK`, che serviva a pnpm, va tolta dal pannello con la release che porta bun su `main` (Corepack non gestisce bun). Branch di produzione `main`; branch di produzione `main` (di default Vercel prende `develop`, il branch di default del repo). In `apps/web/vercel.json`, `git.deploymentEnabled` spegne il deploy automatico su ogni branch (`"**": false`) tranne `main` (`"main": true`; se un branch combacia con più regole basta un `true`): niente build e niente mail di errore da `develop`, feature o PR, che si provano in locale. Vale per i commit che contengono il file.
 
 ## Primo utente
 
-Render Free non ha una shell: i comandi utente si lanciano dal PC verso Neon con la connessione diretta, `DATABASE_URL='<diretta>' pnpm utente:crea <username> --admin` (o `utente:admin <username>`). Le altre variabili arrivano dal `apps/api/.env` locale. Gli utenti normali li crea l'admin dall'app.
+Render Free non ha una shell: i comandi utente si lanciano dal PC verso Neon con la connessione diretta, `DATABASE_URL='<diretta>' bun utente:crea <username> --admin` (o `utente:admin <username>`). Le altre variabili arrivano dal `apps/api/.env` locale. Gli utenti normali li crea l'admin dall'app.
 
 ## Backup del database
 
@@ -84,13 +87,13 @@ Verificati sulla documentazione dei provider il 2026-10-26.
 
 - **Render Free**: si spegne dopo 15 minuti senza traffico e riparte in circa un minuto; 750 ore al mese per workspace. Il primo accesso della giornata è lento, nel frattempo la PWA mostra i dati in cache.
 - **Neon Free**: 1 GB di storage, 100 CU-ora al mese, scale to zero dopo 5 minuti; restore limitato alle ultime 6 ore, per questo serve il backup.
-- **Upstash Free**: 500K comandi al mese; archivia il database dopo 30 giorni senza attività (con avvisi, senza perdere dati).
 - **GitHub Actions**: in un repo pubblico i cron si disattivano dopo 60 giorni senza attività, backup compreso (arriva un'email; si riattiva da Actions).
 - **Vercel Hobby**: solo uso personale e non commerciale.
 
 ## Domande aperte
 
+- La prima build di Vercel con bun (install con `bunx bun@1.4.5`) non è ancora stata provata: si vede alla prossima release.
 - La skill `/release` è stata provata in locale per i comandi git-flow e l'allineamento delle versioni, non ancora su una release vera (push, attesa dei deploy, GitHub Release).
 - Il ripristino di un backup reale (decifrare l'artifact con la chiave age e leggerlo con `pg_restore`) non è ancora stato provato; il resto della pipeline ha funzionato al deploy della `v0.1.1`. L'utente lo considera non prioritario.
-- Costo di `/health`: ogni chiamata fa una query su Neon e un `PING` su Redis. Se l'health check di Render è frequente consuma comandi Upstash e tiene sveglio Neon. Da misurare; se serve, un `/health` leggero per Render e quello completo per lo smoke test.
-- MCP ufficiali dei provider (Render, Neon, Vercel; per Upstash non ne risulta uno ufficiale): utili per log e stato, non aggiunti a `.mcp.json`. Da decidere.
+- Costo di `/health`: ogni chiamata fa una query su Neon. Se l'health check di Render è frequente tiene sveglio Neon. Da misurare; se serve, un `/health` leggero per Render e quello completo per lo smoke test.
+- MCP ufficiali dei provider (Render, Neon, Vercel): utili per log e stato, non aggiunti a `.mcp.json`. Da decidere.

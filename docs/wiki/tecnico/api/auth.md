@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-10-30
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
   - raw/compiled/meals/2026-10-30-pasti-preferiti.md
   - raw/compiled/auth/2026-10-25-implementazione.md
   - raw/compiled/diary/2026-10-25-decisioni-diario.md
@@ -36,7 +37,7 @@ La migrazione `utenti_admin` ha copiato l'email nello username, svuotato l'email
 
 Gli utenti normali li crea un admin dall'app (`POST /utenti`). Da CLI (dalla root o da `apps/api`; in produzione `node dist/src/db/cli.js …`):
 
-- `utente:crea <username> [--admin]`: chiede la password senza mostrarla e la fa ripetere; senza TTY legge la prima riga di stdin (`echo … | pnpm utente:crea …`). Valida con `nuovoUtenteSchema` (username, password di almeno **12 caratteri**). È l'unico modo per creare un admin;
+- `utente:crea <username> [--admin]`: chiede la password senza mostrarla e la fa ripetere; senza TTY legge la prima riga di stdin (`echo … | bun utente:crea …`). Valida con `nuovoUtenteSchema` (username, password di almeno **12 caratteri**). È l'unico modo per creare un admin;
 - `utente:admin <username>`: rende admin un utente esistente;
 - username già usato (ignorando maiuscole e minuscole) → `USERNAME_IN_USO`;
 - gli errori attesi si stampano senza stack trace, con exit code 1.
@@ -89,21 +90,18 @@ Montate dietro `richiediAutenticazione` e `richiediAdmin`. L'admin gestisce le u
 
 ## Rate limit del login
 
-`src/modules/auth/limite-login.ts`, `creaLimiteLogin(redis, logger, gruppo)`, su Redis, finestra fissa di 15 minuti. Due gruppi di contatori, con il prefisso dell'ambiente:
+`src/modules/auth/limite-login.ts`, `creaLimiteLogin(em, gruppo)`, su colonne di `utente`, finestra fissa di 15 minuti. Due gruppi di contatori:
 
-- `login`: chiavi `login:utente:<username in minuscolo>` e `login:ip:<ip>`;
-- `password` (cambio della propria password): chiavi `password:utente:<id>` e `password:ip:<ip>`.
+- `login`: `tentativi_login` e `tentativi_login_dal` (inizio della finestra), cercando l'utente per `chiave_username`;
+- `password` (cambio della propria password): `tentativi_password` e `tentativi_password_dal`, per `id`.
 
 Per entrambi:
 
-- al massimo **5 tentativi per utente** e **20 per IP**; oltre, 429 `TROPPI_TENTATIVI` con `dettagli.riprovaTraS`;
-- una password corretta azzera il contatore dell'utente;
-- se Redis non risponde il tentativo è permesso e si scrive un warning nel log: scrypt rallenta comunque i tentativi.
+- ogni tentativo è un solo `UPDATE … RETURNING`, atomico: riparte da 1 se la finestra è scaduta, altrimenti incrementa;
+- al massimo **5 tentativi per utente**; oltre, 429 `TROPPI_TENTATIVI` con `dettagli.riprovaTraS` (anche se la password è giusta);
+- una password corretta azzera il contatore;
+- **niente limite per IP**: uno username che non esiste non ha la riga, quindi non viene contato e riceve sempre 401. Contro chi prova molti username restano scrypt e il numero ridotto di utenti (scelta dello [spostamento su Supabase](../../progetto/decisione-supabase.md), che toglie Redis).
 
 ## Test
 
-Il `globalSetup` crea due utenti e un admin di test (`test/utenti-test.ts`) e cancella le chiavi `login:*` e `password:*` di Redis, perché i contatori sopravvivono tra un'esecuzione e l'altra. `test/utenti.test.ts` (gestione utenti, profilo, password, eliminazione) fa i login da un IP suo (`X-Forwarded-For`, con `trust proxy`), per non consumare il limite per IP degli altri test.
-
-## Domande aperte
-
-- Login permesso quando Redis non risponde: scelta di disponibilità fatta durante lo sviluppo, da confermare.
+Il `globalSetup` crea due utenti e un admin di test (`test/utenti-test.ts`). I contatori dei tentativi stanno nel database di test, ricreato a ogni esecuzione. I test del limite usano utenti creati apposta, per non bloccare quelli condivisi.

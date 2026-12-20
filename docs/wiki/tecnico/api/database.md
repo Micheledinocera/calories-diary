@@ -1,7 +1,10 @@
 ---
 tipo: info
-aggiornato: 2026-11-04
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
+  - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
   - raw/compiled/first-develop/2026-10-25-scaffolding.md
   - raw/compiled/auth/2026-10-25-implementazione.md
   - raw/compiled/food-catalog/2026-10-25-open-food-facts-e-perimetro.md
@@ -21,6 +24,7 @@ Documentazione di MikroORM: https://mikro-orm.io/docs (qui solo le scelte del pr
 - driver PostgreSQL, `clientUrl` da `DATABASE_URL`, oppure da `DATABASE_URL_DIRECT` con `diretta: true` (migrazioni);
 - entità elencate in `src/db/entita.ts`;
 - estensioni `Migrator` e `SeedManager`;
+- `sslmode` della stringa di connessione diventa l'opzione `ssl` di pg: `require` e `verify-*` attivano TLS con il certificato verificato (Neon); `no-verify` attiva TLS senza verifica, per Supabase, il cui pooler ha un certificato firmato dalla CA di Supabase; senza `sslmode` niente TLS (Docker locale);
 - naming di default: proprietà camelCase → colonne snake_case (`creatoIl` → `creato_il`).
 
 ## Migrazioni e seed
@@ -29,14 +33,15 @@ Si usa uno script nostro, `src/db/cli.ts`, non la CLI di MikroORM: lo stesso com
 
 | Comando (in `apps/api`) | Cosa fa |
 |---|---|
-| `pnpm migration:create <nome>` | Genera una migrazione TS dalle differenze tra entità e snapshot |
-| `pnpm migration:up` | Applica le migrazioni pendenti (anche `pnpm db:migrate` dalla root) |
-| `pnpm migration:down` | Annulla l'ultima migrazione |
-| `pnpm seed` | Lancia `DatabaseSeeder` (anche `pnpm db:seed` dalla root) |
-| `pnpm seed:demo <username>` | Dati finti per i test di usabilità (anche `pnpm db:seed:demo` dalla root) |
-| `pnpm utente:crea <username> [--admin]` | Crea un utente, o un admin (anche dalla root) — vedi [Autenticazione e utenti](./auth.md#creazione-degli-utenti) |
-| `pnpm utente:admin <username>` | Rende admin un utente esistente (anche dalla root) |
+| `bun migration:create <nome>` | Genera una migrazione TS dalle differenze tra entità e snapshot |
+| `bun migration:up` | Applica le migrazioni pendenti (anche `bun db:migrate` dalla root) |
+| `bun migration:down` | Annulla l'ultima migrazione |
+| `bun seed` | Lancia `DatabaseSeeder` (anche `bun db:seed` dalla root) |
+| `bun seed:demo <username>` | Dati finti per i test di usabilità (anche `bun db:seed:demo` dalla root) |
+| `bun utente:crea <username> [--admin]` | Crea un utente, o un admin (anche dalla root) — vedi [Autenticazione e utenti](./auth.md#creazione-degli-utenti) |
+| `bun utente:admin <username>` | Rende admin un utente esistente (anche dalla root) |
 
+- Dalla root questi comandi usano `bun run --cwd apps/api`, non `bun --filter`, che non passa lo stdin (serve alla password di `utente:crea`).
 - Le migrazioni stanno in `apps/api/migrations/` con lo snapshot dello schema (`.snapshot-*.json`, aggiornato solo da `migration:create`); vengono compilate in `dist/migrations/`.
 - Le migrazioni **non** girano all'avvio del container: le lancia la [pipeline di deploy](../../progetto/deploy.md#pipeline-dellapi), dall'immagine appena pubblicata.
 - `DatabaseSeeder` oggi non inserisce nulla: i tipi di pasto sono fissi nel codice e gli utenti si creano con `utente:crea`. Resta come posto per dati futuri.
@@ -46,4 +51,4 @@ Si usa uno script nostro, `src/db/cli.ts`, non la CLI di MikroORM: lo stesso com
 
 ## Test
 
-Il `globalSetup` di Vitest ricrea il database `calories_diary_test` (drop, migrazioni, utenti di test, seed) e azzera su Redis le chiavi che sopravvivono tra un'esecuzione e l'altra (`login:*`, `provider:*`, `catalogo:*`). I test dell'API usano un provider finto: Open Food Facts non viene mai chiamato. Le variabili di test sono in `vitest.config.ts`; gli URL si possono cambiare con `DATABASE_URL_TEST` e `REDIS_URL_TEST`.
+Il `globalSetup` di Vitest ricrea il database `calories_diary_test` (drop, migrazioni, utenti di test, seed). I test dell'API usano un provider finto: Open Food Facts non viene mai chiamato. Le variabili di test sono in `vitest.config.ts`; l'URL del database si può cambiare con `DATABASE_URL_TEST`.

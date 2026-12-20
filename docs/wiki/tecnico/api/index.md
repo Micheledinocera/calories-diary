@@ -1,8 +1,8 @@
 # API
 
-`apps/api`: back-end Express + MikroORM + Redis.
+`apps/api`: back-end Express + MikroORM.
 
-- [Struttura](./struttura.md): cartelle, pattern dei moduli, middleware, formato degli errori, health check, Redis, Docker.
+- [Struttura](./struttura.md): cartelle, pattern dei moduli, middleware, formato degli errori, health check, Docker, Edge Function di Supabase.
 - [Database](./database.md): configurazione ORM, migrazioni, seed, database dei test.
 - [Autenticazione e utenti](./auth.md): entità `Utente`, CLI, password, token con versione, rotte `/auth` e `/utenti` (admin), eliminazione, middleware e rate limit.
 - [Diario](./diario.md): entità `Pasto` (pasti di un giorno dell'utente) e `Voce`, rotte `/diario`, calcolo dei totali.
