@@ -2,7 +2,8 @@
 import type { OrdineElenco } from "@calories-diary/shared";
 
 const aperto = defineModel<boolean>("open", { required: true });
-defineProps<{ nomePasto: string }>();
+// The title names the meal of the diary; the comparison gives its own.
+const props = defineProps<{ nomePasto?: string; titolo?: string }>();
 const emit = defineEmits<{ scelta: [id: string] }>();
 
 const { elenca } = usePastiPreferiti();
@@ -57,7 +58,7 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
 <template>
   <UDrawer
     v-model:open="aperto"
-    :title="`Pasto preferito in ${nomePasto}`"
+    :title="props.titolo ?? `Pasto preferito in ${props.nomePasto}`"
     :ui="{
       content: 'h-[90dvh] sm:max-w-xl sm:mx-auto sm:w-full',
       container: 'flex-1 min-h-0',

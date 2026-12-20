@@ -141,6 +141,7 @@ const erroreCaricamento = computed(() => (error.value ? normalizzaErrore(error.v
           v-for="pasto in pasti"
           :id="pasto.id ? `pasto-${pasto.id}` : undefined"
           :key="pasto.id ?? pasto.tipo"
+          :giorno="giorno"
           :pasto="pasto"
           :modificabile="modificabile"
           :in-corso="inCorso"

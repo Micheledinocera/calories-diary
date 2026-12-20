@@ -348,6 +348,34 @@ describe("POST /diario/:giorno/preferiti", () => {
     expect(g.pasti.at(-1)!.voci).toHaveLength(1);
   });
 
+  it("su un pasto con voci rifiuta, oppure sostituisce le voci con sostituisci", async () => {
+    const vecchio = await creaAlimento(auth, "Da sostituire");
+    const { id } = (await crea("Sostituto", [{ alimento: pane, quantita: 40 }]).expect(201)).body;
+    const giorno = "2027-03-01";
+    const scritto = await request(app)
+      .post(`/diario/${giorno}/pasti`)
+      .set(auth)
+      .send({ tipo: "pranzo", voci: [{ alimento: vecchio, quantita: 100 }] })
+      .expect(200);
+    const pranzo = pranzoDi(scritto.body);
+
+    const pieno = await aggiungi(giorno, { preferito: id, tipo: "pranzo" }).expect(409);
+    expect(pieno.body.errore.codice).toBe("PASTO_NON_VUOTO");
+
+    const res = await aggiungi(giorno, {
+      preferito: id,
+      tipo: "pranzo",
+      pasto: pranzo.id,
+      sostituisci: true,
+    }).expect(200);
+    const sostituito = pranzoDi(res.body);
+    expect(sostituito.id).toBe(pranzo.id);
+    expect(sostituito.voci.map((v) => [v.alimento.id, v.quantita])).toEqual([[pane, 40]]);
+    expect(sostituito.preferito?.id).toBe(id);
+    // The replaced food is no longer used: it can be deleted again.
+    expect((await request(app).get(`/alimenti/${vecchio}`).set(auth)).body.utilizzi).toBe(0);
+  });
+
   it("salta gli alimenti archiviati dall'utente, e rifiuta se non resta nulla", async () => {
     const archiviato = await creaAlimento(auth, "Archiviato per me");
     const { id } = (
