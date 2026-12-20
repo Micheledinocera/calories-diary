@@ -52,16 +52,16 @@ SemVer, without the `v` (`0.3.0`). If not given, propose it from the commits of 
 
 Compare `<last>..<base>` and collect what the release changes outside the code:
 
-- **Migrations** (`git diff --name-status <last> <base> -- apps/api/migrations`): read the new ones. They run on Neon before the new API starts, so the old API works on the new schema for a moment. Flag anything destructive or incompatible with the old code (`drop`, renames, `not null` without default, type changes).
-- **Environment**: changes to `apps/api/src/config/env.ts` and the `.env.example` files. Every new required variable must be set on Render or Vercel **before** the push: ask the user to confirm it. Never read or print the values.
-- **Pipeline and hosting**: changes to `.github/workflows/`, `apps/api/Dockerfile`, `apps/web/vercel.json`, `apps/web/nuxt.config.ts`.
+- **Migrations** (`git diff --name-status <last> <base> -- apps/api/migrations`): read the new ones. They run on the Supabase database before the new Edge Function is deployed, so the old API works on the new schema for a moment. Flag anything destructive or incompatible with the old code (`drop`, renames, `not null` without default, type changes).
+- **Environment**: changes to `apps/api/src/config/env.ts` and the `.env.example` files. Every new required variable must be set as a secret of the Supabase function (`bunx supabase secrets set`) or on Vercel **before** the push: ask the user to confirm it. Never read or print the values.
+- **Pipeline and hosting**: changes to `.github/workflows/`, `apps/api/scripts/bundle-edge.mjs`, `apps/api/src/edge.ts`, `supabase/`, `apps/web/vercel.json`, `apps/web/nuxt.config.ts`.
 - **Checks left for after the release**: search `docs/wiki` for `dopo la release` and keep what still applies, for the report.
 
 ## 5. Repo checks and notes
 
 From the repo root, run the commands in the **Comandi di check** section of `CONTRIBUTING.md`, in order, stopping at the first failure and reporting its output. The API tests need `docker compose up -d`.
 
-Then build the API image as the deploy will (`docker build -f apps/api/Dockerfile -t calories-diary-api:release-check .`): a broken image would otherwise show up only in the `Deploy API` run, after the push, with the web already published by Vercel. Remove the image afterwards (`docker image rm calories-diary-api:release-check`).
+Then bundle the Edge Function as the deploy will (`bun run --cwd apps/api edge:bundle`): a broken bundle would otherwise show up only in the `Deploy API` run, after the push, with the web already published by Vercel. The output (`supabase/functions/api/dist/`) is not committed.
 
 Then write the release notes to a temporary file in the scratchpad, not in the repo. Italian, for the user who reads what is new, from the commits of check 5: sections `## Novità`, `## Correzioni`, `## Note` (migrations, manual steps), each only if it has something. One line per change, in plain words, not the commit titles; no commit lists. End with `**Confronto**: https://github.com/<repo>/compare/<last>...v<version>`.
 
