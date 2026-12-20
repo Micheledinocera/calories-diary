@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-11-30
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/percentuale-fabbisogno/2026-12-20-obiettivo.md
   - raw/compiled/suggested-kcal/2026-11-30-obiettivo.md
   - raw/compiled/suggested-kcal/2026-11-30-calcolo-e-decisioni.md
   - raw/compiled/suggested-kcal/2026-11-30-finestra-e-calendario.md
@@ -92,7 +93,7 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
 **Storico** (in `diary`)
 - Vista a **calendario** per il colpo d'occhio (sotto ogni giorno con voci le kcal consumate, sulla stessa riga di un pallino nel colore del suo stato: a colpo d'occhio colore e numero; sotto, il peso del giorno se registrato, con l'icona di una bilancia), poi il dettaglio giorno per giorno: stessa identica visualizzazione della pagina "Oggi", in sola lettura, con un tasto "Modifica".
 
-**Media di un periodo** (in `kcal-avg`): nel calendario il tasto "Media" fa scegliere un periodo (primo e ultimo giorno) e ne mostra la **media delle kcal giornaliere** confrontata con il fabbisogno, es. "1.850 kcal su 2.000 (150 in meno)"; senza fabbisogno solo la media. La media conta **solo i giorni con alimenti registrati**: un giorno vuoto è un giorno non registrato, non un digiuno, quindi non la abbassa. Sotto la media si dice su quanti giorni si basa ("5 giorni registrati su 7"). La stessa media, sul periodo esportato, compare nell'export markdown e nel link pubblico quando contengono il fabbisogno.
+**Media di un periodo** (in `kcal-avg`): nel calendario il tasto "Media" fa scegliere un periodo (primo e ultimo giorno) e ne mostra la **media delle kcal giornaliere** confrontata con il fabbisogno, es. "1.850 kcal su 2.000 (150 in meno · −8%)": lo scarto in kcal e lo stesso scarto in percentuale del fabbisogno (in `percentuale-fabbisogno`), omessa quando si arrotonda a 0%; senza fabbisogno solo la media. La media conta **solo i giorni con alimenti registrati**: un giorno vuoto è un giorno non registrato, non un digiuno, quindi non la abbassa. Sotto la media si dice su quanti giorni si basa ("5 giorni registrati su 7"). La stessa media, sul periodo esportato, compare nell'export markdown e nel link pubblico quando contengono il fabbisogno.
 
 **Peso** (in `add-weight`): il peso corporeo del giorno, in **kg**, **uno solo per giorno**. Si aggiunge, modifica ed elimina dalla giornata, in modifica; in sola lettura si vede solo se c'è. Nel calendario compare sotto le kcal, con l'icona di una bilancia. Un giorno con il solo peso mostra solo quello. Non è nei link pubblici né nell'export.
 
