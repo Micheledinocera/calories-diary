@@ -248,14 +248,15 @@ export function creaDiarioService(em: EntityManager) {
     },
 
     /**
-     * Fills an empty meal, a saved snack (`pasto`) or the meal `tipo`, with a favorite meal, also
-     * another user's. Foods archived by the user are left out, as in "Come ieri": the meal is then
-     * not identical to the favorite, so it stays unlinked.
+     * Fills an empty meal, a saved meal (`pasto`, needed for a snack) or the meal `tipo`, with a
+     * favorite meal, also another user's. Foods archived by the user are left out, as in "Come
+     * ieri": the meal is then not identical to the favorite, so it stays unlinked. With
+     * `sostituisci` the entries of a meal that has some are replaced.
      */
     async aggiungiPreferito(
       utenteId: string,
       giorno: string,
-      { preferito, tipo, pasto: pastoId }: AggiuntaPreferito,
+      { preferito, tipo, pasto: pastoId, sostituisci }: AggiuntaPreferito,
     ): Promise<Giornata> {
       const salvato = await em.findOne(
         PastoPreferito,
@@ -281,12 +282,18 @@ export function creaDiarioService(em: EntityManager) {
             ? em.create(Pasto, { utente: utenteId, giorno, tipo, ordine })
             : pasti.find((p) => p.tipo === tipo)!;
       }
-      if (pasto.voci.length) {
+      if (pasto.voci.length && !sostituisci) {
         throw new ErroreApp(
           409,
           "PASTO_NON_VUOTO",
           "Un pasto preferito si aggiunge solo a un pasto vuoto",
         );
+      }
+      // Replacing ("Usa questo" of the comparison): the old entries go, as in svuotaPasto, in the
+      // same write as the new ones.
+      for (const voce of pasto.voci.getItems()) {
+        togliUtilizzo(utenteId, voce.alimento);
+        em.remove(voce);
       }
       await aggiungiVoci(utenteId, pasto, voci);
       if (voci.length === salvato.voci.length) pasto.preferito = salvato;

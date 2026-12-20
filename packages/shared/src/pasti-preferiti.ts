@@ -86,15 +86,18 @@ export type NuovoPreferitoDaPasto = z.infer<typeof nuovoPreferitoDaPastoSchema>;
 
 /**
  * Body of `POST /diario/:giorno/preferiti`: fills an empty meal of the day with a favorite meal.
- * `pasto` is the id of a saved snack; without it, `tipo` chooses the meal as in `nuovoPastoSchema`.
+ * `pasto` is the id of a saved meal (needed for a snack); without it, `tipo` chooses the meal as in
+ * `nuovoPastoSchema`. With `sostituisci` the meal may have entries: they are replaced.
  */
 export const aggiuntaPreferitoSchema = z.object({
   preferito: z.uuid(),
   tipo: tipoPastoSchema,
   pasto: z.uuid().optional(),
+  sostituisci: z.boolean().default(false),
 });
 
-export type AggiuntaPreferito = z.infer<typeof aggiuntaPreferitoSchema>;
+/** Body as the client sends it (`sostituisci` may be missing). */
+export type AggiuntaPreferito = z.input<typeof aggiuntaPreferitoSchema>;
 
 /** Body of `POST /diario/:giorno/copia`: adds the entries of the day `da` to the day. */
 export const copiaGiornoSchema = z.object({ da: giornoSchema });
