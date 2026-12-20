@@ -1,7 +1,7 @@
 import type { FilterQuery } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type {
-  OrdinePastiPreferiti,
+  OrdineElenco,
   PastoPreferito as PastoPreferitoDto,
   TagUsato,
   filtriPastiPreferitiSchema,
@@ -16,6 +16,7 @@ import { Pasto } from "../diario/pasto.entity.js";
 import { somma, versoDtoVoce } from "../diario/valori.js";
 import { PastoPreferito } from "./pasto-preferito.entity.js";
 import { Tag } from "./tag.entity.js";
+import { UsoPastoPreferito } from "./uso-pasto-preferito.entity.js";
 import { VocePreferita } from "./voce-preferita.entity.js";
 
 type Filtri = z.output<typeof filtriPastiPreferitiSchema>;
@@ -42,16 +43,23 @@ const versoDto = (pasto: PastoPreferito, utenteId: string): PastoPreferitoDto =>
   };
 };
 
-const perNome = (x: PastoPreferito, y: PastoPreferito) => x.nome.localeCompare(y.nome, "it");
-const inserito = (p: PastoPreferito) => p.creatoIl.getTime();
+interface Riga {
+  dto: PastoPreferitoDto;
+  uso: UsoPastoPreferito | undefined;
+}
 
-const ordinamenti: Record<OrdinePastiPreferiti, (x: PastoPreferito, y: PastoPreferito) => number> =
-  {
-    nome: perNome,
-    nomeDesc: (x, y) => perNome(y, x),
-    inseritiRecenti: (x, y) => inserito(y) - inserito(x) || perNome(x, y),
-    inseritiLontani: (x, y) => inserito(x) - inserito(y) || perNome(x, y),
-  };
+const perNome = (x: Riga, y: Riga) => x.dto.nome.localeCompare(y.dto.nome, "it");
+// Never used sorts last; two unused meals give NaN, which `||` skips like a tie.
+const tempo = (r: Riga) => r.uso?.ultimoUso?.getTime() ?? -Infinity;
+const kcal = (r: Riga) => r.dto.totali.kcal;
+
+// Same orders as the foods; kcal of the whole meal, from the foods' current values.
+const ordinamenti: Record<OrdineElenco, (x: Riga, y: Riga) => number> = {
+  uso: (x, y) =>
+    (y.uso?.utilizzi ?? 0) - (x.uso?.utilizzi ?? 0) || tempo(y) - tempo(x) || perNome(x, y),
+  kcal: (x, y) => kcal(x) - kcal(y) || perNome(x, y),
+  kcalDesc: (x, y) => kcal(y) - kcal(x) || perNome(x, y),
+};
 
 export function creaPastiPreferitiService(em: EntityManager) {
   async function carica(id: string) {
@@ -105,9 +113,16 @@ export function creaPastiPreferitiService(em: EntityManager) {
         const nomi = new Set(pasto.tags.getItems().map((t) => t.nome));
         return tag.every((t) => nomi.has(t));
       });
-      return paginata(pasti.sort(ordinamenti[ordine]), paginazione, (pasto) =>
-        versoDto(pasto, utenteId),
+      const usi = new Map(
+        (await em.find(UsoPastoPreferito, { utente: utenteId })).map((u) => [
+          u.pastoPreferito.id,
+          u,
+        ]),
       );
+      const righe = pasti
+        .map((pasto): Riga => ({ dto: versoDto(pasto, utenteId), uso: usi.get(pasto.id) }))
+        .sort(ordinamenti[ordine]);
+      return paginata(righe, paginazione, ({ dto }) => dto);
     },
 
     /** The tags some meal has, most used first (on every user's meals), then A-Z. */

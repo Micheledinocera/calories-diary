@@ -2,7 +2,7 @@ import { UniqueConstraintViolationException, type FilterQuery } from "@mikro-orm
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type {
   Alimento as AlimentoDto,
-  OrdineAlimenti,
+  OrdineElenco,
   filtriAlimentiSchema,
   modificaAlimentoSchema,
   nuovoAlimentoSchema,
@@ -67,12 +67,12 @@ const perNome = (x: Riga, y: Riga) => x.alimento.nome.localeCompare(y.alimento.n
 // Never used sorts last; two unused foods give NaN, which `||` skips like a tie.
 const tempo = (r: Riga) => r.uso?.ultimoUso?.getTime() ?? -Infinity;
 
-const ordinamenti: Record<OrdineAlimenti, (x: Riga, y: Riga) => number> = {
+// kcal per 100 g/ml; same kcal, by name.
+const ordinamenti: Record<OrdineElenco, (x: Riga, y: Riga) => number> = {
   uso: (x, y) =>
     (y.uso?.utilizzi ?? 0) - (x.uso?.utilizzi ?? 0) || tempo(y) - tempo(x) || perNome(x, y),
-  recenti: (x, y) => tempo(y) - tempo(x) || perNome(x, y),
-  nome: perNome,
-  nomeDesc: (x, y) => perNome(y, x),
+  kcal: (x, y) => x.alimento.kcal - y.alimento.kcal || perNome(x, y),
+  kcalDesc: (x, y) => y.alimento.kcal - x.alimento.kcal || perNome(x, y),
 };
 
 export function creaAlimentiService(em: EntityManager) {
