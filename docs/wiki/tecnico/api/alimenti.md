@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-10-30
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/sort-options/2026-12-20-obiettivo.md
+  - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/minor-fixes/2026-10-30-ordinamenti.md
   - raw/compiled/meals/2026-10-30-pasti-preferiti.md
   - raw/compiled/foods/2026-10-25-obiettivo.md
@@ -51,7 +53,7 @@ Tutte dietro `richiediAutenticazione`. Il DTO mostra l'alimento **come lo vede l
 
 | Rotta | Risposta |
 |---|---|
-| `GET /alimenti` | Pagina di `Alimento` (`{ elementi, totale, pagina }`). Query (`filtriAlimentiSchema`): `q` (nome o marca, senza distinzione di maiuscole; barcode se sono solo cifre), `ordine` (`uso`, il default: utilizzi, poi ultimo uso, poi nome; `recenti`: ultimo uso dell'utente, poi nome, con i mai usati in fondo; `nome`; `nomeDesc`), `archiviati` (`true`: solo quelli archiviati dall'utente; default gli altri), `pagina` (default 1), `limite` (default 100, max 200) |
+| `GET /alimenti` | Pagina di `Alimento` (`{ elementi, totale, pagina }`). Query (`filtriAlimentiSchema`): `q` (nome o marca, senza distinzione di maiuscole; barcode se sono solo cifre), `ordine` (`ordineElencoSchema`, come i pasti preferiti: `uso`, il default: utilizzi, poi ultimo uso, poi nome, con i mai usati in fondo; `kcal` e `kcalDesc`: kcal per 100, a parità per nome. Gli ordini tolti `recenti`, `nome`, `nomeDesc` valgono `uso`), `archiviati` (`true`: solo quelli archiviati dall'utente; default gli altri), `pagina` (default 1), `limite` (default 100, max 200) |
 | `POST /alimenti` | 201 con l'`Alimento` creato (`nuovoAlimentoSchema`), autore l'utente corrente. Un barcode già nel catalogo collega l'alimento al prodotto (`fonte: off`, `importatoIl`); altrimenti è `manuale` |
 | `GET /alimenti/:id` | Un `Alimento` |
 | `PATCH /alimenti/:id` | `Alimento` aggiornato (`modificaAlimentoSchema`, campi tutti facoltativi; `porzioni` sostituisce la lista; il barcode non si modifica). Chiunque modifica, per tutti; `archiviato` vale solo per l'utente corrente |
