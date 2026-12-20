@@ -8,6 +8,7 @@ import {
   pastoPiuPesante,
   periodoStima,
   ripartizioneGiorno,
+  scartoConPercentuale,
   scartoFabbisogno,
   spostaGiorno,
   statoGiornata,
@@ -174,6 +175,18 @@ describe("scartoFabbisogno", () => {
     expect(scartoFabbisogno(1850, 2000)).toBe("150 in meno");
     expect(scartoFabbisogno(2080.4, 2000)).toBe("80 in più");
     expect(scartoFabbisogno(2000.3, 2000)).toBe("in linea");
+  });
+});
+
+describe("scartoConPercentuale", () => {
+  it("aggiunge lo scarto in percentuale del fabbisogno, con il segno", () => {
+    expect(scartoConPercentuale(1850, 2000)).toBe("150 in meno · −8%");
+    expect(scartoConPercentuale(2160, 2000)).toBe("160 in più · +8%");
+  });
+
+  it("toglie la percentuale quando si arrotonda a zero", () => {
+    expect(scartoConPercentuale(1991, 2000)).toBe("9 in meno");
+    expect(scartoConPercentuale(2000.3, 2000)).toBe("in linea");
   });
 });
 
