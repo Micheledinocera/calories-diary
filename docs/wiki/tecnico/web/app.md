@@ -2,6 +2,7 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
   - raw/compiled/compare-meals/2026-12-20-obiettivo.md
   - raw/compiled/compare-meals/2026-12-20-implementazione.md
   - raw/compiled/sort-options/2026-12-20-obiettivo.md
@@ -47,7 +48,7 @@ fonti:
 
 ## Configurazione (`nuxt.config.ts`)
 
-- `ssr: false`: SPA generata come sito statico con `pnpm build` (`nuxt generate`, output in `.output/public`).
+- `ssr: false`: SPA generata come sito statico con `bun run build` (`nuxt generate`, output in `.output/public`).
 - Moduli: `@nuxt/ui` (tema: vedi [Tema](#tema)), `@nuxt/eslint`, `@vite-pwa/nuxt`.
 - `runtimeConfig.public.apiBase`: URL dell'API, da `NUXT_PUBLIC_API_BASE` (default `http://localhost:3001`), usato dalla build.
 - In sviluppo (`$development`) `apiBase` è `/api` e `nitro.devProxy` inoltra `/api/*` a `http://localhost:3001`, togliendo il prefisso: il web chiama la propria origine, senza CORS, e dal telefono l'API si raggiunge attraverso Nuxt. Per questo nel `.env` del web `NUXT_PUBLIC_API_BASE` resta commentato in sviluppo.
@@ -68,7 +69,7 @@ Linee guida e design system in [Design](../../progetto/design.md).
 - Icone generate in build da `public/logo.svg` (`pwa-assets.config.ts`, preset `minimal2023`) e inserite nel manifest; `<NuxtPwaAssets />` in `app.vue`.
 - Service worker `generateSW` con aggiornamento automatico, fallback di navigazione su `/`, precache di JS, CSS, HTML, immagini e font (non del `.wasm` del lettore di barcode, che serve solo online).
 - PWA disattivata in `nuxt dev` (`devOptions.enabled: false`): per provarla serve una build.
-- `vite-plugin-pwa` è dipendenza diretta perché i tipi referenziati dal modulo siano risolvibili con pnpm.
+- `vite-plugin-pwa` è dipendenza diretta perché i tipi referenziati dal modulo siano risolvibili con i `node_modules` isolati (prima pnpm, ora bun, che migrando da pnpm usa lo stesso schema).
 
 ## Chiamate all'API
 

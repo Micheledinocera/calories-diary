@@ -1,6 +1,6 @@
 // Kills the dev processes of this repo left running by a terminal that died without Ctrl+C
 // (turbo, nuxt dev, tsx watch, tsc --watch): they keep ports 3000/3001 busy.
-// `pnpm dev` runs it before starting; `pnpm dev:stop` runs it alone.
+// `bun dev` runs it before starting; `bun dev:stop` runs it alone.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 

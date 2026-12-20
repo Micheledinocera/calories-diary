@@ -2,26 +2,26 @@
   "name": "calories-diary",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "bun@1.4.5",
   "engines": {
     "node": ">=24.15.0"
   },
   "scripts": {
-    "postinstall": "pnpm --filter @calories-diary/shared build",
+    "postinstall": "bun --filter @calories-diary/shared build",
     "prepare": "husky",
     "dev": "node scripts/dev.mjs dev",
     "dev:https": "node scripts/dev.mjs dev:https",
     "dev:stop": "node scripts/ferma-dev.mjs",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
-    "lint": "eslint . && pnpm --filter @calories-diary/web lint",
+    "build": "bun --filter \"@calories-diary/*\" build",
+    "typecheck": "bun --filter \"@calories-diary/*\" typecheck",
+    "lint": "eslint . && bun --filter @calories-diary/web lint",
     "format": "prettier --write .",
-    "test": "pnpm -r test",
-    "db:migrate": "pnpm --filter @calories-diary/api migration:up",
-    "db:seed": "pnpm --filter @calories-diary/api seed",
-    "db:seed:demo": "pnpm --filter @calories-diary/api seed:demo",
-    "utente:crea": "pnpm --filter @calories-diary/api utente:crea",
-    "utente:admin": "pnpm --filter @calories-diary/api utente:admin"
+    "test": "bun --filter \"@calories-diary/*\" test",
+    "db:migrate": "bun run --cwd apps/api migration:up",
+    "db:seed": "bun run --cwd apps/api seed",
+    "db:seed:demo": "bun run --cwd apps/api seed:demo",
+    "utente:crea": "bun run --cwd apps/api utente:crea",
+    "utente:admin": "bun run --cwd apps/api utente:admin"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
@@ -33,8 +33,18 @@
     "husky": "9.1.7",
     "lint-staged": "17.6.0",
     "prettier": "3.9.10",
+    "supabase": "3.7.0",
     "turbo": "2.11.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.0"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "trustedDependencies": [
+    "esbuild",
+    "unrs-resolver",
+    "vue-demi"
+  ]
 }

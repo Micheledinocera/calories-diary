@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-10-27
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
   - raw/compiled/food-catalog/2026-10-25-obiettivo.md
   - raw/compiled/food-catalog/2026-10-25-open-food-facts-e-perimetro.md
   - raw/compiled/ui-tweaks/2026-10-27-decisioni.md
@@ -40,8 +41,7 @@ Tutti i valori sono facoltativi: il catalogo riflette quello che dà il provider
 
 1. Il codice (solo cifre, fino a 20) viene normalizzato; dopo la normalizzazione deve avere al massimo 14 cifre e non essere tutto zeri, altrimenti 400 `VALIDAZIONE`.
 2. Se è nel catalogo risponde con `origine: "catalogo"`, senza chiamare il provider.
-3. Se è nella cache dei non trovati risponde 404 `PRODOTTO_NON_TROVATO`.
-4. Altrimenti conta la chiamata nel limite globale e interroga il provider: se lo trova lo salva nel catalogo (`origine: "provider"`), altrimenti mette il codice nella cache dei non trovati e risponde 404. Due import contemporanei dello stesso codice non falliscono: il secondo rilegge il prodotto salvato dal primo.
+3. Altrimenti interroga il provider: se lo trova lo salva nel catalogo (`origine: "provider"`), altrimenti risponde 404 `PRODOTTO_NON_TROVATO`. Non c'è una cache dei codici non trovati né un limite nostro alle chiamate: un codice sconosciuto cercato di nuovo rifà la chiamata. Due import contemporanei dello stesso codice non falliscono: il secondo rilegge il prodotto salvato dal primo.
 
 `avvisi` è calcolato a ogni risposta da `calcolaAvvisi` (`avvisi.ts`), secondo le regole di [Import e consolidamento](../../business/dati-alimenti.md#import-e-consolidamento):
 
@@ -51,7 +51,7 @@ Tutti i valori sono facoltativi: il catalogo riflette quello che dà il provider
 | `VALORI_PARZIALI` | Manca almeno uno tra kcal, proteine, carboidrati, grassi |
 | `KCAL_INCOERENTI` | Le kcal dichiarate si scostano di oltre il 20% da 4 × proteine + 4 × carboidrati + 9 × grassi (con kcal 0, se la stima è positiva) |
 
-Errori propri: 404 `PRODOTTO_NON_TROVATO`, 503 `PROVIDER_NON_DISPONIBILE` (provider irraggiungibile, timeout di 5 s o errore), 429 `PROVIDER_OCCUPATO` (`dettagli.riprovaTraS`; limite nostro o di OFF).
+Errori propri: 404 `PRODOTTO_NON_TROVATO`, 503 `PROVIDER_NON_DISPONIBILE` (provider irraggiungibile, timeout di 5 s o errore), 429 `PROVIDER_OCCUPATO` (`dettagli.riprovaTraS`; OFF ha risposto 429).
 
 ## Normalizzazione del barcode
 
@@ -70,13 +70,6 @@ Interfaccia `ProviderAlimenti` (`provider.ts`): `cercaBarcode(barcode)` restitui
 - Si scartano i valori con `source: "estimate"`: restano solo quelli dell'etichetta o del produttore, così `VALORI_PARZIALI` è onesto. I `mg` diventano grammi; se mancano le kcal si ricavano dai kJ (÷ 4,184).
 - I testi vengono tagliati alla lunghezza delle colonne (dati crowdsourced).
 - HTTP 404 → `null`; 429 → `PROVIDER_OCCUPATO`; rete, timeout o altri errori → `PROVIDER_NON_DISPONIBILE` (loggati come warning).
-
-## Redis
-
-| Chiave | Uso |
-|---|---|
-| `provider:off` | Limite globale: **12 chiamate al minuto** verso OFF (che ne consente 15 per IP, e tutti gli utenti escono dall'IP del server). Finestra fissa come il [rate limit del login](./auth.md#rate-limit-del-login); con Redis giù la chiamata passa |
-| `catalogo:non-trovato:<barcode>` | Codici sconosciuti al provider, per **24 ore**: una nuova scansione non consuma chiamate |
 
 ## Configurazione
 

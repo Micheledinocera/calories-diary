@@ -1,6 +1,6 @@
 {
   "name": "@calories-diary/api",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "files": [
@@ -18,7 +18,8 @@
     "seed": "tsx --env-file-if-exists=.env src/db/cli.ts seed",
     "seed:demo": "tsx --env-file-if-exists=.env src/db/cli.ts seed:demo",
     "utente:crea": "tsx --env-file-if-exists=.env src/db/cli.ts utente:crea",
-    "utente:admin": "tsx --env-file-if-exists=.env src/db/cli.ts utente:admin"
+    "utente:admin": "tsx --env-file-if-exists=.env src/db/cli.ts utente:admin",
+    "edge:bundle": "bun scripts/bundle-edge.mjs"
   },
   "dependencies": {
     "@calories-diary/shared": "workspace:*",
@@ -29,7 +30,6 @@
     "cors": "2.8.6",
     "express": "5.3.0",
     "helmet": "8.3.0",
-    "ioredis": "6.0.0",
     "jose": "6.2.13",
     "pino": "10.4.0",
     "pino-http": "11.0.0",

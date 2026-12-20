@@ -1,8 +1,9 @@
 ---
 tipo: decisione
 stato: presa
-aggiornato: 2026-10-25
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
   - raw/compiled/first-develop/analisi-iniziale-calorie-tracker.md
   - raw/compiled/first-develop/2026-10-25-decisioni-e-piano.md
   - raw/compiled/offline-cache/2026-10-25-decisione-niente-sync.md
@@ -25,7 +26,7 @@ Sostituisce la decisione [Local-first](./decisione-local-first.md).
 ## Perché
 
 - La sync local-first (store locale, push/pull incrementale, conflitti, cancellazione logica) era la parte più complessa dell'MVP. L'utente ha scelto di rinunciarvi: consultare i dati offline basta, registrare offline non è necessario.
-- Il back-end come unico gateway verso i provider rende il front-end indipendente dal provider, permette di impostare lo User-Agent richiesto da OFF e di usare Redis per cache e rate limit.
+- Il back-end come unico gateway verso i provider rende il front-end indipendente dal provider, permette di impostare lo User-Agent richiesto da OFF e di tenere lato server il catalogo dei prodotti già letti.
 
 ## Alternative scartate
 

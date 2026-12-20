@@ -33,6 +33,11 @@ export const UtenteSchema = defineEntity({
     quotaCarboidrati: p.integer().default(50),
     quotaGrassi: p.integer().default(30),
     quotaProteine: p.integer().default(20),
+    // Rate limit of the password checks (auth/limite-login.ts): attempts in the window started at "Dal".
+    tentativiLogin: p.integer().default(0).hidden(),
+    tentativiLoginDal: p.datetime().nullable().hidden(),
+    tentativiPassword: p.integer().default(0).hidden(),
+    tentativiPasswordDal: p.datetime().nullable().hidden(),
     creatoIl: p.datetime().onCreate(() => new Date()),
     aggiornatoIl: p
       .datetime()

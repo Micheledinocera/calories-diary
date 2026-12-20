@@ -2,6 +2,7 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
   - raw/compiled/sort-options/2026-12-20-obiettivo.md
   - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/tag-system/2026-11-20-decisioni-utente.md
@@ -58,7 +59,7 @@ Chi può fare cosa su un alimento del pool:
 
 - Lookup per barcode con l'API **v3.6**, chiedendo solo i campi necessari (`fields`): codice, nome (`product_name_it`, altrimenti `product_name`), marca, valori nutrizionali, porzione (`serving_size`, `serving_quantity`), immagine piccola.
 - Valori per 100 g/ml: kcal, proteine, carboidrati, zuccheri, grassi, grassi saturi, fibre, sale. Si usano **solo i valori dichiarati** (etichetta o produttore), non quelli stimati da OFF.
-- Limiti di OFF: **15 letture di prodotto al minuto per IP** (10 per le ricerche). Le chiamate partono tutte dal nostro server, quindi il limite vale per tutti gli utenti insieme: il back-end si ferma a 12 al minuto e ricorda per un giorno i codici non trovati.
+- Limiti di OFF: **15 letture di prodotto al minuto per IP** (10 per le ricerche). Le chiamate partono tutte dal nostro server, quindi il limite vale per tutti gli utenti insieme. Il back-end non ha un limite suo né ricorda i codici non trovati (Redis è stato tolto): un prodotto già letto sta nel nostro catalogo, e quando OFF risponde 429 l'utente vede "riprova tra poco" (`PROVIDER_OCCUPATO`).
 - I codici a barre si normalizzano come fa OFF (es. `0000000000017` → `00000017`), così lo stesso prodotto non entra due volte.
 - User-Agent identificativo dell'app, come richiesto da OFF: per questo le chiamate partono dal back-end.
 - La ricerca testuale è più lenta e più limitata del lookup per barcode: solo come ripiego.

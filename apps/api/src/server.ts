@@ -3,7 +3,6 @@ import { creaApp } from "./app.js";
 import { caricaEnv, EnvNonValidaError } from "./config/env.js";
 import { creaConfigOrm } from "./db/mikro-orm.config.js";
 import { creaLogger } from "./lib/logger.js";
-import { creaRedis } from "./lib/redis.js";
 import { creaOpenFoodFacts } from "./modules/catalogo/open-food-facts.js";
 
 let env;
@@ -17,9 +16,6 @@ try {
 
 const logger = creaLogger(env);
 const orm = await MikroORM.init(creaConfigOrm(env));
-const redis = creaRedis(env);
-redis.on("error", (err) => logger.warn({ err }, "redis non raggiungibile"));
-await redis.connect().catch((err) => logger.warn({ err }, "connessione redis fallita all'avvio"));
 
 const provider = creaOpenFoodFacts({
   baseUrl: env.OFF_BASE_URL,
@@ -27,7 +23,7 @@ const provider = creaOpenFoodFacts({
   logger,
 });
 
-const server = creaApp({ env, orm, redis, logger, provider }).listen(env.PORT, () => {
+const server = creaApp({ env, orm, logger, provider }).listen(env.PORT, () => {
   logger.info({ port: env.PORT, versione: env.APP_VERSION }, "API in ascolto");
 });
 
@@ -43,7 +39,7 @@ async function chiudi(segnale: string) {
 
   server.close();
   server.closeIdleConnections();
-  await Promise.allSettled([orm.close(), redis.quit()]);
+  await orm.close().catch(() => undefined);
   clearTimeout(timeout);
   logger.info("chiusura completata");
   process.exit(0);

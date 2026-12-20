@@ -7,8 +7,6 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3001),
   DATABASE_URL: z.url(),
   DATABASE_URL_DIRECT: z.preprocess(vuotoComeAssente, z.url().optional()),
-  REDIS_URL: z.url(),
-  REDIS_PREFIX: z.string().min(1).default("calories-diary:dev:"),
   CORS_ORIGINS: z
     .string()
     .default("")

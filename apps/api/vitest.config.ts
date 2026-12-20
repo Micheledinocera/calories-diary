@@ -6,8 +6,6 @@ const envTest = {
   DATABASE_URL:
     process.env.DATABASE_URL_TEST ??
     "postgres://calories:calories@localhost:5432/calories_diary_test",
-  REDIS_URL: process.env.REDIS_URL_TEST ?? "redis://localhost:6379",
-  REDIS_PREFIX: "calories-diary:test:",
   LOG_LEVEL: "silent",
   JWT_SECRET: "segreto-dei-test-lungo-almeno-32-caratteri",
   // The tests use a fake provider: Open Food Facts is never called.

@@ -1,8 +1,17 @@
 ---
 tipo: decisione
-stato: in analisi
+stato: presa
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-migration/2026-12-20-obiettivo.md
+  - raw/compiled/supabase-migration/2026-12-20-domande-aperte.md
+  - raw/compiled/supabase-migration/2026-12-20-decisioni.md
+  - raw/compiled/supabase-migration/2026-12-20-preview-vercel.md
+  - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
+  - raw/compiled/supabase-prototype/2026-12-20-decisione-orm.md
+  - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
+  - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
+  - raw/compiled/supabase-prototype/2026-12-20-obiettivo.md
   - raw/compiled/study-supabase/2026-12-20-obiettivo.md
   - raw/compiled/study-supabase/2026-12-20-analisi.md
   - raw/compiled/study-supabase/2026-12-20-semplificazioni.md
@@ -11,7 +20,7 @@ fonti:
 
 # Spostamento su Supabase
 
-I servizi gratuiti usati oggi ([Deploy](./deploy.md): Render, Neon, Upstash, GHCR) danno spesso errori. Lo studio valuta di portare l'API in una Edge Function di Supabase e il database sul Postgres di Supabase, togliendo l'infrastruttura che non serve a un'app personale usata da poche persone. Finché non è implementato, vale quanto descritto in [Deploy](./deploy.md) e [Scelte di deploy](./decisione-deploy.md).
+I servizi gratuiti usati oggi ([Deploy](./deploy.md): Render, Neon, Upstash, GHCR) danno spesso errori. Lo studio valuta di portare l'API in una Edge Function di Supabase e il database sul Postgres di Supabase, togliendo l'infrastruttura che non serve a un'app personale usata da poche persone. Finché il passaggio non è completo, in produzione vale quanto descritto in [Deploy](./deploy.md) e [Scelte di deploy](./decisione-deploy.md).
 
 ## Già deciso
 
@@ -32,23 +41,51 @@ Tutto il back-end è portabile: Express 5 gira in una Edge Function (esempio uff
 
 Limiti del piano Free che contano (https://supabase.com/docs/guides/functions/limits, verificati il 2026-12-20): 256 MB di memoria e 2 s di CPU per worker, 500.000 invocazioni al mese, disco di 2 GB, progetto in pausa dopo 7 giorni di poca attività (si riattiva a mano), pooler in modalità transaction senza prepared statement, `verify_jwt = false` necessario per usare i nostri token.
 
-## Da decidere: ORM
+## ORM: MikroORM
 
-| Opzione | Pro | Contro |
-|---|---|---|
-| **MikroORM** dentro la Edge Function | Nessuna riscrittura di entità e service; migrazioni e test invariati | Nessuna guida per Deno o Supabase (solo per Cloudflare Workers, con funzioni pre-compilate); costo di avvio a ogni cold start da misurare |
-| **Drizzle + postgres.js** | Strada documentata da Supabase per database ed Edge Functions; leggero all'avvio; `drizzle-kit pull` ricava lo schema dal database di oggi | Riscrittura dei service (~1.300 righe) senza unit of work; i test HTTP fanno da verifica |
+Confermato dall'utente il 2026-12-20, dopo il prototipo: l'API resta su **MikroORM** anche nella Edge Function. Drizzle + postgres.js (riscrittura dei service, ~1.300 righe) è scartato.
 
-Kysely è un'alternativa più minimale, ma Supabase non la documenta.
+Il criterio era: si tiene MikroORM se gira senza aggiustamenti fragili e il cold start è accettabile. Sul progetto di prova (Francoforte, Postgres 17):
 
-**Criterio**: prima un prototipo, cioè una feature di codice su un progetto Supabase di prova, con l'API attuale e MikroORM. Se gira senza aggiustamenti fragili e il cold start è accettabile si tiene MikroORM, altrimenti si passa a Drizzle. Poi si spostano i dati da Neon con dump e restore e si spengono i vecchi servizi.
+- tutto il giro funziona: login, diario, alimenti, obiettivi, pasti preferiti, barcode da Open Food Facts, scritture, cambio password, limite dei login;
+- tempi: prima chiamata dopo inattività ~1 s (boot del runtime ~230 ms + avvio dell'app ~70 ms + connessione), a caldo 100–180 ms, login ~450 ms; il worker si spegne dopo circa un minuto senza richieste;
+- scrypt a 128 MiB (N=2^17) regge nei 256 MB del worker; MikroORM sul Transaction pooler funziona senza modifiche;
+- tre aggiustamenti, descritti in [Struttura dell'API](../tecnico/api/struttura.md#edge-function-di-supabase): `process.env` scrivibile per MikroORM, `Buffer` da `node:buffer`, log di pino via `console.log`. Solo il primo è fragile (dipende da un dettaglio interno di MikroORM), ed è una riga isolata in `edge.ts`: se si rompe, la funzione non parte e si vede subito.
+
+Il workspace si importa con un bundle (`bun edge:bundle`): il nostro codice e `packages/shared` in un file, le dipendenze npm mappate nel `deno.json` della funzione.
+
+## Passaggio
+
+Confermato dall'utente il 2026-12-20:
+
+- **Progetto di produzione**: si riusa il progetto Supabase di prova (Francoforte, Postgres 17). Prima di importare i dati da Neon si tolgono i dati di prova e si cambia `JWT_SECRET`.
+- **Certificato verificato**: verso Supabase la connessione usa `sslmode=verify-full`, con la CA pubblica di Supabase nel codice ([Database](../tecnico/api/database.md#configurazione)).
+- **La produzione attuale non si tocca** finché il nuovo deploy non è provato. Il passaggio avviene con la release successiva, che avvia l'utente.
+- **Niente `supabase functions serve` in locale**: la funzione si prova sul progetto Supabase dopo il deploy. In locale resta l'API in Node.
+
+Il codice è pronto: deploy della funzione da `main`, backup verso Supabase, immagine Docker tolta ([Deploy](./deploy.md)). La funzione gira sul progetto con verify-full, e una preview del web su Vercel è stata costruita contro di essa. Non c'è stata una prova completa dall'interfaccia: il database del progetto ha solo i dati di prova.
+
+### Checklist della release del passaggio
+
+Prima di `/release`, a mano:
+
+1. **GitHub**, environment `production`:
+   - nuovo secret `SUPABASE_ACCESS_TOKEN`;
+   - nuova variabile `SUPABASE_PROJECT_REF`;
+   - `DATABASE_URL_DIRECT`: la stringa del Session pooler di Supabase (porta 5432), con `?sslmode=verify-full`;
+   - `API_URL`: `https://<ref>.supabase.co/functions/v1/api`.
+2. **Secret della funzione** (`supabase/functions/.env`, poi `bunx supabase secrets set --env-file`):
+   - `JWT_SECRET` nuovo: le sessioni aperte scadono;
+   - `CORS_ORIGINS` con anche `https://calories-diary.vercel.app`.
+3. **Dati**: togliere i dati di prova, poi copiare lo schema `public` da Neon. Dump col client 18, `pg_restore --no-owner --no-privileges` verso il Session pooler. Va fatto subito prima della release, senza usare l'app nel frattempo.
+4. **Vercel**, Production: `NUXT_PUBLIC_API_BASE` = l'URL della funzione. Togliere `ENABLE_EXPERIMENTAL_COREPACK`.
+5. `/release`: il workflow migra il database e fa il deploy della funzione, Vercel fa la build del web.
+
+Dopo la release, quando l'app funziona: spegnere il servizio Render, il progetto Neon e il database Upstash; cancellare l'immagine su GHCR e il secret `RENDER_DEPLOY_HOOK`.
 
 ## Domande aperte
 
-- scrypt usa 128 MiB (N=2^17) su 256 MB del worker: da provare. Se non regge si scende a N=2^16; i parametri sono salvati nell'hash, quindi si ricalcola al login senza invalidare le password.
-- pino e pino-http su Deno: da provare; in alternativa log JSON su `console`.
-- La Edge Function può importare il workspace pnpm (`@calories-diary/shared`, `apps/api/src`) o serve un bundle o una import map?
-- `supabase functions serve` richiede lo stack locale completo avviato?
-- Il `pg_dump` notturno conta come attività che evita la pausa del progetto?
-- Versione di Postgres su Supabase e compatibilità con il `pg_dump` 18 del backup e del restore iniziale.
-- Region: Francoforte anche per Supabase, come oggi.
+- Il `pg_dump` notturno conta come attività che evita la pausa del progetto dopo 7 giorni? La documentazione (https://supabase.com/docs/guides/platform/free-project-pausing) parla di «user database activity» e dice che di solito bastano poche richieste al giorno, ma non cita i dump. L'uso quotidiano dell'app basta comunque, e prima della pausa arriva un'email.
+- Restore sul progetto vero: un dump di Postgres 18 si ripristina su Postgres 17 (provato in locale con `pg_restore` 17 e 18), ma non ancora sul database di Supabase, con i suoi ruoli ed estensioni.
+- Il workflow `Deploy API` su Supabase non è ancora girato su GitHub: si vede alla release del passaggio.
+- Memoria usata dal worker: il CLI non la mostra, si guarda dal pannello dopo il deploy.
