@@ -9,7 +9,6 @@ PWA personale per il tracciamento giornaliero di calorie e macronutrienti: diari
 | Front-end | Nuxt 4 (SPA) + Nuxt UI + Vite PWA, TypeScript   |
 | Back-end  | Node.js 24 LTS + Express 5, TypeScript          |
 | ORM e DB  | MikroORM 7 + PostgreSQL 18                      |
-| Cache     | Redis 8 (`ioredis`)                             |
 | Condiviso | `packages/shared`: tipi e schemi zod            |
 | Qualità   | ESLint, Prettier, Vitest, Supertest, commitlint |
 | Monorepo  | bun workspaces                                  |
@@ -17,7 +16,7 @@ PWA personale per il tracciamento giornaliero di calorie e macronutrienti: diari
 ## Requisiti
 
 - Node.js 24 (`.nvmrc`) e bun 1.4 (`packageManager` in `package.json`)
-- Docker (per Postgres e Redis)
+- Docker (per Postgres)
 
 ## Avvio locale
 

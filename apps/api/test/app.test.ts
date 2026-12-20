@@ -10,35 +10,30 @@ import {
   sessioneSchema,
 } from "@calories-diary/shared";
 import type { Express } from "express";
-import type { Redis } from "ioredis";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { creaApp } from "../src/app.js";
 import { caricaEnv } from "../src/config/env.js";
 import { creaConfigOrm } from "../src/db/mikro-orm.config.js";
 import { creaLogger } from "../src/lib/logger.js";
-import { creaRedis } from "../src/lib/redis.js";
 import { creaGestoreToken } from "../src/modules/auth/token.js";
-import { creaLimiteProvider } from "../src/modules/catalogo/limite-provider.js";
+import { creaUtentiService } from "../src/modules/utenti/utenti.service.js";
 import { creaProviderFinto } from "./provider-finto.js";
 import { altroUtenteTest, utenteTest } from "./utenti-test.js";
 
 let orm: MikroORM;
-let redis: Redis;
 let app: Express;
 const { provider, stato } = creaProviderFinto();
 
 beforeAll(async () => {
   const env = caricaEnv();
   orm = await MikroORM.init(creaConfigOrm(env));
-  redis = creaRedis(env);
-  await redis.connect();
-  app = creaApp({ env, orm, redis, logger: creaLogger(env), provider });
+
+  app = creaApp({ env, orm, logger: creaLogger(env), provider });
 });
 
 afterAll(async () => {
   await orm.close(true);
-  await redis.quit();
 });
 
 async function login(credenziali = utenteTest): Promise<string> {
@@ -49,9 +44,9 @@ async function login(credenziali = utenteTest): Promise<string> {
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 describe("GET /health", () => {
-  it("risponde 200 con DB e Redis ok", async () => {
+  it("risponde 200 con il DB ok", async () => {
     const res = await request(app).get("/health").expect(200);
-    expect(res.body).toMatchObject({ stato: "ok", db: "ok", redis: "ok" });
+    expect(res.body).toMatchObject({ stato: "ok", db: "ok" });
   });
 });
 
@@ -82,14 +77,30 @@ describe("/auth", () => {
     expect(res.body.errore.codice).toBe("VALIDAZIONE");
   });
 
-  it("blocca con 429 dopo 5 tentativi sullo stesso username", async () => {
-    const credenziali = { username: "bersaglio", password: "tentativo" };
+  it("blocca con 429 dopo 5 tentativi sullo stesso username, anche con la password giusta", async () => {
+    const vere = { username: "Bersaglio", password: "password-del-bersaglio" };
+    await creaUtentiService(orm.em.fork()).crea(vere.username, vere.password);
+    const sbagliate = { username: "bersaglio", password: "tentativo" };
     for (let i = 0; i < 5; i++) {
-      await request(app).post("/auth/login").send(credenziali).expect(401);
+      await request(app).post("/auth/login").send(sbagliate).expect(401);
     }
-    const res = await request(app).post("/auth/login").send(credenziali).expect(429);
+    const res = await request(app).post("/auth/login").send(vere).expect(429);
     expect(res.body.errore.codice).toBe("TROPPI_TENTATIVI");
-    expect(res.body.errore.dettagli.riprovaTraS).toBeGreaterThan(0);
+    expect(res.body.errore.dettagli.riprovaTraS).toBeGreaterThan(800);
+  });
+
+  it("azzera i tentativi dopo un login riuscito", async () => {
+    const vere = { username: "smemorato", password: "password-dello-smemorato" };
+    await creaUtentiService(orm.em.fork()).crea(vere.username, vere.password);
+    const sbagliate = { ...vere, password: "tentativo" };
+    for (let i = 0; i < 4; i++) {
+      await request(app).post("/auth/login").send(sbagliate).expect(401);
+    }
+    await request(app).post("/auth/login").send(vere).expect(200);
+    for (let i = 0; i < 4; i++) {
+      await request(app).post("/auth/login").send(sbagliate).expect(401);
+    }
+    await request(app).post("/auth/login").send(vere).expect(200);
   });
 
   it("rinnova il token e restituisce l'utente corrente", async () => {
@@ -152,11 +163,11 @@ describe("/catalogo/barcode/:codice", () => {
     expect(stato.chiamate.filter((c) => c === "00012345")).toHaveLength(1);
   });
 
-  it("risponde 404 e non richiama il provider per lo stesso codice", async () => {
+  it("risponde 404 se il provider non ha il codice, e lo richiede alla ricerca dopo", async () => {
     const res = await cerca("4000000000001", 404);
     expect(res.body.errore.codice).toBe("PRODOTTO_NON_TROVATO");
     await cerca("4000000000001", 404);
-    expect(stato.chiamate.filter((c) => c === "4000000000001")).toHaveLength(1);
+    expect(stato.chiamate.filter((c) => c === "4000000000001")).toHaveLength(2);
   });
 
   it("risponde 503 se il provider non è raggiungibile", async () => {
@@ -771,21 +782,6 @@ describe("/obiettivi", () => {
       .send({ ...obiettivi, ripartizione: { carboidrati: 50, grassi: 30, proteine: 30 } })
       .expect(400);
     expect(res.body.errore.codice).toBe("VALIDAZIONE");
-  });
-});
-
-describe("limite delle chiamate al provider", () => {
-  it("blocca con 429 oltre il massimo della finestra", async () => {
-    const limite = creaLimiteProvider(redis, creaLogger(caricaEnv()), {
-      chiave: `provider:test:${randomUUID()}`,
-      max: 2,
-    });
-    await limite.registraChiamata();
-    await limite.registraChiamata();
-    await expect(limite.registraChiamata()).rejects.toMatchObject({
-      status: 429,
-      codice: "PROVIDER_OCCUPATO",
-    });
   });
 });
 

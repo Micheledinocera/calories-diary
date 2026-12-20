@@ -1,7 +1,7 @@
 # Calories Diary — istruzioni per gli agenti
 
 PWA personale (singolo utente) per il tracciamento giornaliero di calorie e macronutrienti.
-Monorepo bun: `apps/api` (Express + MikroORM + PostgreSQL + Redis), `apps/web` (Nuxt PWA), `packages/shared` (tipi e schemi zod).
+Monorepo bun: `apps/api` (Express + MikroORM + PostgreSQL), `apps/web` (Nuxt PWA), `packages/shared` (tipi e schemi zod).
 
 ## Principi del progetto
 
@@ -28,7 +28,6 @@ MCP: `Nuxt` (livello utente: documentazione e moduli Nuxt), `nuxt-ui` (component
 - Vite PWA per Nuxt: https://vite-pwa-org.netlify.app/frameworks/nuxt
 - Express: https://expressjs.com/
 - MikroORM: https://mikro-orm.io/docs
-- ioredis: https://github.com/redis/ioredis
 - zod: https://zod.dev
 - Dexie (IndexedDB): https://dexie.org/docs
 - Open Food Facts API: https://openfoodfacts.github.io/openfoodfacts-server/api/

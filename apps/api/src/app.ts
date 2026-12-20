@@ -1,7 +1,6 @@
 import { RequestContext, type MikroORM } from "@mikro-orm/postgresql";
 import express, { type Express } from "express";
 import helmet from "helmet";
-import type { Redis } from "ioredis";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import type { Env } from "./config/env.js";
@@ -23,14 +22,13 @@ import { utentiRouter } from "./modules/utenti/utenti.routes.js";
 export interface DipendenzeApp {
   env: Env;
   orm: MikroORM;
-  redis: Redis;
   logger: Logger;
   /** External food data source (Open Food Facts; a fake one in tests). */
   provider: ProviderAlimenti;
 }
 
 /** Builds the Express app without listening, so tests can use it with supertest. */
-export function creaApp({ env, orm, redis, logger, provider }: DipendenzeApp): Express {
+export function creaApp({ env, orm, logger, provider }: DipendenzeApp): Express {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
@@ -40,18 +38,18 @@ export function creaApp({ env, orm, redis, logger, provider }: DipendenzeApp): E
   app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === "/health" } }));
   app.use(express.json({ limit: "1mb" }));
 
-  app.use(healthRouter({ orm, redis, versione: env.APP_VERSION }));
+  app.use(healthRouter({ orm, versione: env.APP_VERSION }));
 
   // One EntityManager fork per request: orm.em resolves to it inside the context.
   app.use((_req, _res, next) => RequestContext.create(orm.em, next));
   const gestore = creaGestoreToken(env.JWT_SECRET);
   const autenticazione = richiediAutenticazione(orm.em, gestore);
-  app.use("/auth", authRouter({ em: orm.em, redis, logger, gestore, autenticazione }));
+  app.use("/auth", authRouter({ em: orm.em, gestore, autenticazione }));
   app.use("/diario", autenticazione, diarioRouter(orm.em));
   app.use("/obiettivi", autenticazione, obiettiviRouter(orm.em));
   app.use("/alimenti", autenticazione, alimentiRouter(orm.em));
   app.use("/pasti-preferiti", autenticazione, pastiPreferitiRouter(orm.em));
-  app.use("/catalogo", autenticazione, catalogoRouter({ em: orm.em, redis, logger, provider }));
+  app.use("/catalogo", autenticazione, catalogoRouter({ em: orm.em, provider }));
   app.use("/utenti", autenticazione, richiediAdmin, utentiRouter(orm.em));
   app.use("/condivisioni", autenticazione, condivisioniRouter(orm.em));
   app.use("/pubblico", pubblicoRouter(orm.em));

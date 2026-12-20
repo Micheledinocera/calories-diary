@@ -6,8 +6,6 @@ import {
   type Sessione,
 } from "@calories-diary/shared";
 import { Router, type RequestHandler } from "express";
-import type { Redis } from "ioredis";
-import type { Logger } from "pino";
 import { ErroreApp } from "../../lib/errori.js";
 import { hashPassword, verificaPassword } from "../../lib/password.js";
 import { utenteCorrente } from "../../middlewares/autenticazione.js";
@@ -22,14 +20,12 @@ const hashFittizio = hashPassword("password-fittizia");
 
 export function authRouter(deps: {
   em: EntityManager;
-  redis: Redis;
-  logger: Logger;
   gestore: GestoreToken;
   autenticazione: RequestHandler;
 }): Router {
   const { em, gestore, autenticazione } = deps;
-  const limiteLogin = creaLimiteLogin(deps.redis, deps.logger);
-  const limitePassword = creaLimiteLogin(deps.redis, deps.logger, "password");
+  const limiteLogin = creaLimiteLogin(em);
+  const limitePassword = creaLimiteLogin(em, "password");
   const utenti = creaUtentiService(em);
   const router = Router();
 
@@ -44,7 +40,7 @@ export function authRouter(deps: {
   router.post("/login", valida({ body: credenzialiSchema }), async (req, res) => {
     const { username, password } = datiValidati<typeof credenzialiSchema>(res, "body");
     const chiave = chiaveUsername(username);
-    await limiteLogin.registraTentativo(chiave, req.ip ?? "sconosciuto");
+    await limiteLogin.registraTentativo(chiave);
 
     const utente = await em.findOne(Utente, { chiaveUsername: chiave });
     const passwordCorretta = await verificaPassword(
@@ -92,7 +88,7 @@ export function authRouter(deps: {
         res,
         "body",
       );
-      await limitePassword.registraTentativo(id, req.ip ?? "sconosciuto");
+      await limitePassword.registraTentativo(id);
       const utente = await utenti.cambiaPassword(id, passwordAttuale, nuovaPassword);
       await limitePassword.azzera(id);
       res.json(await sessione(utente));
