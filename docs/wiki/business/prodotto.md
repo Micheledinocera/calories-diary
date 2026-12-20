@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/sort-options/2026-12-20-obiettivo.md
+  - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/percentuale-fabbisogno/2026-12-20-obiettivo.md
   - raw/compiled/suggested-kcal/2026-11-30-obiettivo.md
   - raw/compiled/suggested-kcal/2026-11-30-calcolo-e-decisioni.md
@@ -103,13 +105,21 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
 3. ricerca testuale presso il provider (fase 2);
 4. creazione manuale.
 
-**Schermata Alimenti** (in `minor-fixes`): un solo elenco completo, con l'ordinamento scelto da una tendina: **Recenti** (predefinito), **Più usati**, **A-Z**, **Z-A**. Gli alimenti mai usati stanno in fondo a "Recenti", per nome.
+**Ordinamenti** (in `sort-options`): gli stessi per alimenti e pasti preferiti, nelle schermate Alimenti e Pasti preferiti e nei fogli di scelta del diario ("Aggiungi alimento", "Aggiungi preferito"), scelti da una tendina:
+- **Più usati**, il predefinito ovunque: quante volte l'utente l'ha usato, poi il più recente, poi per nome; i mai usati in fondo, per nome;
+- **Kcal crescenti** e **Kcal decrescenti**: per 100 g/ml per un alimento, del pasto intero per un preferito.
+
+Non ci sono ordinamenti alfabetici né per data: per trovare qualcosa per nome c'è la ricerca. Nei fogli di scelta l'ordine torna a "Più usati" a ogni apertura e la ricerca lo mantiene.
+
+Un pasto preferito è "usato" quando l'utente lo **aggiunge al diario** (anche se alcuni alimenti archiviati vengono saltati); toglierlo dopo non abbassa il conteggio, e salvare un pasto del diario come preferito non conta. I conteggi dei preferiti già esistenti sono partiti dai pasti del diario degli ultimi 30 giorni ancora collegati.
+
+**Schermata Alimenti** (in `minor-fixes`): un solo elenco completo, con l'ordinamento della tendina.
 
 **Pasti preferiti** (in `meals`): composizioni di alimenti salvate per riusarle in altri giorni.
 - Un pasto con alimenti ha una **stella**: vuota lo salva tra i preferiti con un nome, piena dice che è identico a un preferito. Un pasto vuoto propone invece "Aggiungi preferito": un preferito si aggiunge **solo a un pasto vuoto**.
 - Il **collegamento** tra pasto e preferito si perde quando cambiano le voci del pasto, o quando l'autore cambia quelle del preferito. Cambiare solo il nome o i tag del preferito non lo toglie. Un preferito aggiunto saltando alimenti archiviati non collega il pasto, perché non è identico.
 - Toccare la stella piena elimina il preferito se è proprio, dopo una conferma: tutti i pasti collegati perdono il collegamento e il diario non cambia. Su un preferito di un altro utente toglie solo il collegamento di quel pasto.
-- Schermata **Pasti preferiti**, come Alimenti: ci sono i pasti di tutti gli utenti, filtrati di base su "I miei pasti". Tutti li vedono, con lo username dell'autore, e li aggiungono al diario; solo l'autore li modifica o li elimina. L'elenco si ordina per **A-Z** (predefinito), **Z-A**, **Più recenti** e **Meno recenti**, cioè per data di creazione del pasto.
+- Schermata **Pasti preferiti**, come Alimenti: ci sono i pasti di tutti gli utenti, filtrati di base su "I miei pasti". Tutti li vedono, con lo username dell'autore, e li aggiungono al diario; solo l'autore li modifica o li elimina. L'elenco usa gli **Ordinamenti** comuni (sopra).
 - **Tag** (in `tag-system`): un solo vocabolario **condiviso** tra tutti gli utenti. Solo l'autore aggiunge o toglie i tag di un preferito, nella sua schermata, scegliendo tra quelli esistenti o creandone di nuovi. Un tag si salva in minuscolo con spazi singoli ("Pre Allenamento" e "pre allenamento" sono lo stesso), da 1 a 30 caratteri, al massimo 10 per pasto. Un tag che nessun pasto ha più non si propone. "Salva come preferito" dal diario crea il pasto senza tag.
 - **Filtro per tag**, sempre visibile nella ricerca dei pasti (schermata Pasti preferiti e "Aggiungi preferito" del diario): i **5 tag più usati**, contati sui pasti di tutti gli utenti, e gli altri dietro "Altri tag", che espande l'elenco. Con più tag scelti si vedono solo i pasti che li hanno **tutti**.
 

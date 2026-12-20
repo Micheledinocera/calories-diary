@@ -1,7 +1,9 @@
 ---
 tipo: info
-aggiornato: 2026-11-30
+aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/sort-options/2026-12-20-obiettivo.md
+  - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/add-weight/2026-11-30-obiettivo.md
   - raw/compiled/add-weight/2026-11-30-regole.md
   - raw/compiled/other-fixes/2026-11-04-obiettivo.md
@@ -79,5 +81,6 @@ Errori propri: 404 `NON_TROVATO` per pasti o voci inesistenti o di un altro uten
 
 `Pasto.preferito` vuol dire "questo pasto è identico a quel preferito"; nel DTO è `{ id, nome, mio }` oppure `null`.
 
+- **Conta come uso**: ogni aggiunta di un preferito incrementa `utilizzi` e aggiorna `ultimoUso` nel suo [uso](./pasti-preferiti.md#entità-usopastopreferito) per l'utente (la riga si crea al primo uso), anche se alcuni alimenti archiviati vengono saltati. Due aggiunte simultanee dello stesso preferito alla prima volta danno 409 `CONFLITTO`.
 - **Si collega** salvando il pasto come preferito, o aggiungendo un preferito a un pasto vuoto. Un preferito si aggiunge solo a un pasto vuoto: altrimenti 409 `PASTO_NON_VUOTO`. Gli alimenti archiviati dall'utente si saltano, come in "Come ieri": in quel caso il pasto non è identico e resta scollegato; se non resta nulla, 409 `PREFERITO_VUOTO`.
 - **Si scollega** quando cambiano le voci: aggiunta, rimozione, quantità diversa, pasto svuotato (`aggiungiVoci`, `modificaVoce`, `eliminaVoce`, `svuotaPasto`), oppure quando l'autore cambia le voci del preferito. Salvare la stessa quantità o rinominare il preferito non scollega.
