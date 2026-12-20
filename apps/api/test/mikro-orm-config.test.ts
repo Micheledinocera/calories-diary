@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { caricaEnv } from "../src/config/env.js";
+import { CA_SUPABASE } from "../src/db/ca-supabase.js";
 import { creaConfigOrm } from "../src/db/mikro-orm.config.js";
 
 const env = caricaEnv();
@@ -23,13 +24,28 @@ describe("config MikroORM", () => {
     expect(config.driverOptions).toEqual({ ssl: true });
   });
 
-  it("con sslmode=no-verify attiva TLS senza verificare il certificato (Supabase)", () => {
+  it("verifica il certificato del pooler di Supabase con la CA di Supabase", () => {
     const config = creaConfigOrm({
       ...env,
       DATABASE_URL:
-        "postgresql://postgres.ref:segreta@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=no-verify",
+        "postgresql://postgres.ref:segreta@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=verify-full",
     });
-    expect(config.driverOptions).toEqual({ ssl: { rejectUnauthorized: false } });
+    expect(config.driverOptions).toEqual({ ssl: { ca: CA_SUPABASE, rejectUnauthorized: true } });
+  });
+
+  it("usa la CA di Supabase anche per la connessione diretta", () => {
+    const config = creaConfigOrm({
+      ...env,
+      DATABASE_URL:
+        "postgresql://postgres:segreta@db.ref.supabase.co:5432/postgres?sslmode=require",
+    });
+    expect(config.driverOptions).toEqual({ ssl: { ca: CA_SUPABASE, rejectUnauthorized: true } });
+  });
+
+  it("rifiuta sslmode=no-verify invece di connettersi senza TLS", () => {
+    expect(() => creaConfigOrm({ ...env, DATABASE_URL: `${neon}?sslmode=no-verify` })).toThrow(
+      /sslmode non supportato: no-verify/,
+    );
   });
 
   it("lascia la connessione in chiaro senza sslmode (Docker locale)", () => {
