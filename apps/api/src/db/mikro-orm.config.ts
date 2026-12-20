@@ -27,7 +27,7 @@ const sslDaSslmode = (sslmode: string | null, host: string) => {
 };
 
 /**
- * @param diretta use DATABASE_URL_DIRECT (Neon direct connection), for migrations only.
+ * @param diretta use DATABASE_URL_DIRECT (Supabase Session pooler), for migrations only.
  */
 export function creaConfigOrm(env: Env, { diretta = false } = {}) {
   const clientUrl = diretta ? (env.DATABASE_URL_DIRECT ?? env.DATABASE_URL) : env.DATABASE_URL;

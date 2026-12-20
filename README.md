@@ -35,8 +35,6 @@ bun dev
 
 Da telefono (stessa rete Wi-Fi): il web è esposto anche sulla rete locale, all'URL `http://<ip-del-pc>:3000` stampato da Nuxt. La fotocamera (scansione del barcode) richiede HTTPS: per provarla usa `bun dev:https`, con certificato autofirmato da accettare sul telefono.
 
-Per provare l'API dalla stessa immagine Docker della produzione: `docker compose --profile api up -d --build` (prima ferma `bun dev`, usa la porta 3001).
-
 ## Script principali (dalla root)
 
 | Script                                                     | Cosa fa                                                               |

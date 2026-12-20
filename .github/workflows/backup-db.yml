@@ -20,14 +20,22 @@ jobs:
       - name: Install age
         run: sudo apt-get update -qq && sudo apt-get install -y -qq age
 
+      # For the Supabase CA (apps/api/src/db/ca-supabase.ts).
+      - uses: actions/checkout@v7
+
       # pg_dump from the official image: its major version must be >= the server's.
+      # On Supabase (Session pooler, sslmode=verify-full) libpq checks the certificate against
+      # the Supabase CA; other hosts use the system CAs.
       - name: Dump and encrypt
         env:
           DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
           BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
         run: |
           set -o pipefail
-          docker run --rm -e DATABASE_URL_DIRECT postgres:18-alpine \
+          sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' apps/api/src/db/ca-supabase.ts > ca-supabase.crt
+          ca=""
+          case "$DATABASE_URL_DIRECT" in *.supabase.com*|*.supabase.co*) ca="-e PGSSLROOTCERT=/ca/ca-supabase.crt" ;; esac
+          docker run --rm -e DATABASE_URL_DIRECT $ca -v "$PWD:/ca:ro" postgres:18-alpine \
             sh -c 'pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL_DIRECT"' \
             | age -r "$BACKUP_AGE_RECIPIENT" -o backup.dump.age
           ls -l backup.dump.age
