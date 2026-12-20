@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OrdineAlimenti } from "@calories-diary/shared";
+import type { OrdineElenco } from "@calories-diary/shared";
 
 const { elenca } = useAlimenti();
 
@@ -13,14 +13,7 @@ watch(cerca, (valore) => {
 });
 onBeforeUnmount(() => clearTimeout(timer));
 const archiviati = ref(false);
-const ordine = ref<OrdineAlimenti>("recenti");
-
-const ordinamenti: { label: string; value: OrdineAlimenti }[] = [
-  { label: "Recenti", value: "recenti" },
-  { label: "Più usati", value: "uso" },
-  { label: "A-Z", value: "nome" },
-  { label: "Z-A", value: "nomeDesc" },
-];
+const ordine = ref<OrdineElenco>("uso");
 
 const { elementi, totale, caricata, pagina, perPagina, desktop, status, error, refresh } =
   useListaPaginata(
@@ -100,7 +93,7 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
           {{ f.etichetta }}
         </UButton>
       </div>
-      <SelettoreOrdine v-model="ordine" :opzioni="ordinamenti" />
+      <SelettoreOrdine v-model="ordine" :opzioni="ordinamentiElenco" />
     </div>
 
     <UAlert

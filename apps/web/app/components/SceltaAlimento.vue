@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Alimento, NuovaVoce, Valori } from "@calories-diary/shared";
+import type { Alimento, NuovaVoce, OrdineElenco, Valori } from "@calories-diary/shared";
 
 const aperto = defineModel<boolean>("open", { required: true });
 const props = defineProps<{
@@ -23,16 +23,15 @@ watch(cerca, (valore) => {
 });
 onBeforeUnmount(() => clearTimeout(timer));
 
-// Without a search, the most used foods first (frequency, then recency). One instance per meal:
-// a key of its own, and nothing loaded until it is opened.
+// The orders of the Alimenti screen, "Più usati" at every opening; the search keeps the order.
+// One instance per meal: a key of its own, and nothing loaded until it is opened.
+const ordine = ref<OrdineElenco>("uso");
 const { data, status, error, refresh } = useAsyncData(
   `scelta-alimento-${useId()}`,
-  async () => {
-    const q = testo.value.trim() || undefined;
-    const ordine = q ? "nome" : "uso";
-    return (await elenca({ q, ordine, limite: 50 })).elementi;
-  },
-  { watch: [testo], immediate: false },
+  async () =>
+    (await elenca({ q: testo.value.trim() || undefined, ordine: ordine.value, limite: 50 }))
+      .elementi,
+  { watch: [testo, ordine], immediate: false },
 );
 
 const scelto = ref<Alimento | null>(null);
@@ -42,6 +41,7 @@ watch(aperto, (a) => {
   if (!a) return;
   cerca.value = "";
   testo.value = "";
+  ordine.value = "uso";
   scelto.value = null;
   refresh();
 });
@@ -107,7 +107,7 @@ function conferma() {
 const scansione = ref(false);
 async function letto(codice: string) {
   try {
-    const { elementi: trovati } = await elenca({ q: codice, ordine: "nome", limite: 5 });
+    const { elementi: trovati } = await elenca({ q: codice, limite: 5 });
     const alimento = trovati.find((a) => a.barcode === codice);
     if (alimento) return scegli(alimento);
     aperto.value = false;
@@ -262,9 +262,12 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
           :actions="[{ label: 'Riprova', onClick: () => refresh() }]"
         />
         <template v-else>
-          <p class="text-xs font-semibold tracking-wide uppercase text-muted mt-1">
-            {{ testo.trim() ? "Risultati" : "Più usati" }}
-          </p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold tracking-wide uppercase text-muted">
+              {{ testo.trim() ? "Risultati" : "Alimenti" }}
+            </p>
+            <SelettoreOrdine v-model="ordine" :opzioni="ordinamentiElenco" />
+          </div>
           <div class="divide-y divide-default flex-1 min-h-0 overflow-y-auto">
             <AlimentoRiga v-for="a in data ?? []" :key="a.id" :alimento="a" @click="scegli(a)" />
             <p v-if="status === 'success' && !data?.length" class="text-sm text-muted py-3">

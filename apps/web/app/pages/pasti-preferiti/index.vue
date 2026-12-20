@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OrdinePastiPreferiti } from "@calories-diary/shared";
+import type { OrdineElenco } from "@calories-diary/shared";
 
 const { elenca } = usePastiPreferiti();
 
@@ -15,15 +15,8 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 // Every user's meals are here: the screen opens on the user's own.
 const autore = ref<"miei" | "tutti">("miei");
-const ordine = ref<OrdinePastiPreferiti>("nome");
+const ordine = ref<OrdineElenco>("uso");
 const tag = ref<string[]>([]);
-
-const ordinamenti: { label: string; value: OrdinePastiPreferiti }[] = [
-  { label: "A-Z", value: "nome" },
-  { label: "Z-A", value: "nomeDesc" },
-  { label: "Più recenti", value: "inseritiRecenti" },
-  { label: "Meno recenti", value: "inseritiLontani" },
-];
 
 const { elementi, totale, caricata, pagina, perPagina, desktop, status, error, refresh } =
   useListaPaginata(
@@ -60,7 +53,7 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
 
     <div class="flex flex-wrap items-center justify-between gap-2">
       <FiltroPastiPreferiti v-model="autore" />
-      <SelettoreOrdine v-model="ordine" :opzioni="ordinamenti" />
+      <SelettoreOrdine v-model="ordine" :opzioni="ordinamentiElenco" />
     </div>
     <FiltroTag v-model="tag" />
 
