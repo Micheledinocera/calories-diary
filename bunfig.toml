@@ -1,0 +1,3 @@
+# Versioni esatte in package.json: niente range, gli aggiornamenti si fanno a mano.
+[install]
+exact = true

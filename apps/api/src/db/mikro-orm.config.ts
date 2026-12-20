@@ -8,8 +8,16 @@ import { entita } from "./entita.js";
 // Same relative path from src/db (tsx) and dist/src/db (compiled): apps/api/migrations or dist/migrations.
 const cartellaMigrazioni = join(import.meta.dirname, "../../migrations");
 
-// MikroORM takes only host, port, user, password and database from clientUrl: sslmode (Neon) becomes the pg `ssl` option.
-const sslmodeCifrati = new Set(["require", "verify-ca", "verify-full"]);
+// MikroORM takes only host, port, user, password and database from clientUrl: sslmode becomes the pg `ssl` option.
+// require (Neon) and verify-*: TLS with the certificate checked against the system CAs.
+// no-verify (Supabase, whose pooler certificate is signed by Supabase's own CA): TLS without the check.
+const sslmodeVerificati = new Set(["require", "verify-ca", "verify-full"]);
+const sslDaSslmode = (sslmode: string | null) =>
+  sslmode === "no-verify"
+    ? { ssl: { rejectUnauthorized: false } }
+    : sslmode && sslmodeVerificati.has(sslmode)
+      ? { ssl: true }
+      : {};
 
 /**
  * @param diretta use DATABASE_URL_DIRECT (Neon direct connection), for migrations only.
@@ -19,7 +27,7 @@ export function creaConfigOrm(env: Env, { diretta = false } = {}) {
   const sslmode = new URL(clientUrl).searchParams.get("sslmode");
   return defineConfig({
     clientUrl,
-    driverOptions: sslmode && sslmodeCifrati.has(sslmode) ? { ssl: true } : {},
+    driverOptions: sslDaSslmode(sslmode),
     entities: entita,
     extensions: [Migrator, SeedManager],
     migrations: {

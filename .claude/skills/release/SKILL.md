@@ -75,7 +75,7 @@ Run these one at a time, not chained: the finish must not start if the bump fail
 
 ```bash
 git flow release start <version>     # release only; a hotfix is already on its branch
-pnpm -r exec npm pkg set version=<version>
+npm pkg set version=<version> --workspaces
 git commit -am "chore: versione <version>"
 GIT_MERGE_AUTOEDIT=no git flow <kind> finish -m "v<version>" <version>
 ```

@@ -3,29 +3,33 @@
 #   docker build -f apps/api/Dockerfile --build-arg APP_VERSION=$(git rev-parse --short HEAD) -t calories-diary-api .
 
 ARG NODE_VERSION=24
+ARG BUN_VERSION=1.4.5
 
-# --- base: Node + pnpm ---------------------------------------------------------
-FROM node:${NODE_VERSION}-slim AS base
-ARG PNPM_VERSION=12.15.0
-RUN npm install -g pnpm@${PNPM_VERSION}
+# --- manifests: what bun install needs (every workspace is in bun.lock) --------
+FROM oven/bun:${BUN_VERSION}-slim AS manifests
 WORKDIR /repo
-
-# --- deps: install from the lockfile (cached until manifests change) -----------
-FROM base AS deps
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY bun.lock bunfig.toml package.json ./
 COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
-RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --ignore-scripts --filter "@calories-diary/api..."
 
-# --- build: compile shared and api, then keep only production deps -----------
-FROM deps AS build
+# --- build: install api + shared from the lockfile, compile both --------------
+FROM manifests AS build
+RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --ignore-scripts --filter "@calories-diary/api"
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN pnpm --filter @calories-diary/shared build \
- && pnpm --filter @calories-diary/api build \
- && pnpm --filter @calories-diary/api deploy --prod --legacy /out
+RUN bun --filter @calories-diary/shared build \
+ && bun --filter @calories-diary/api build
+
+# --- prod: production dependencies only ---------------------------------------
+FROM manifests AS prod
+RUN --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --ignore-scripts --production --filter "@calories-diary/api"
+COPY --from=build /repo/packages/shared/dist packages/shared/dist
+COPY --from=build /repo/apps/api/dist apps/api/dist
+RUN rm -rf apps/web
 
 # --- runtime -------------------------------------------------------------------
 FROM node:${NODE_VERSION}-slim AS runtime
@@ -33,8 +37,9 @@ ARG APP_VERSION=dev
 ENV NODE_ENV=production \
     PORT=3001 \
     APP_VERSION=${APP_VERSION}
-WORKDIR /app
-COPY --from=build --chown=node:node /out ./
+# Same layout as the repo: bun's isolated node_modules link the packages by relative path.
+COPY --from=prod --chown=node:node /repo /app
+WORKDIR /app/apps/api
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

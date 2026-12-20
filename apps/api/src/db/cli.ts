@@ -1,6 +1,6 @@
-// DB commands, run with tsx in development (`pnpm migration:up`) and with node from dist in production
+// DB commands, run with tsx in development (`bun migration:up`) and with node from dist in production
 // (`node dist/src/db/cli.js migration:up`). Migrations never run at container start.
-// Admins are created here only (`pnpm utente:crea <username> --admin`, or `utente:admin <username>`
+// Admins are created here only (`bun utente:crea <username> --admin`, or `utente:admin <username>`
 // to promote an existing user); normal users also from the admin page of the app.
 // `seed:demo <username>` fills a new user with fake data for usability tests (never in production).
 import { nuovoUtenteSchema, usernameSchema } from "@calories-diary/shared";

@@ -3,7 +3,6 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 
-await import("./solo-pnpm.mjs");
 await import("./ferma-dev.mjs");
 
 const turbo = createRequire(import.meta.url).resolve("turbo");

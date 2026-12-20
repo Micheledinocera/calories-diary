@@ -1,17 +1,11 @@
 import { UniqueConstraintViolationException } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { LookupBarcode, ProdottoCatalogo as ProdottoDto } from "@calories-diary/shared";
-import type { Redis } from "ioredis";
-import type { Logger } from "pino";
 import { ErroreApp } from "../../lib/errori.js";
 import { calcolaAvvisi } from "./avvisi.js";
 import { normalizzaBarcode } from "./barcode.js";
-import { creaLimiteProvider } from "./limite-provider.js";
 import { ProdottoCatalogo } from "./prodotto-catalogo.entity.js";
 import type { ProdottoProvider, ProviderAlimenti } from "./provider.js";
-
-// An unknown barcode scanned again does not cost another provider call for a day.
-const NON_TROVATO_TTL_S = 24 * 60 * 60;
 
 const prodottoNonTrovato = () =>
   new ErroreApp(404, "PRODOTTO_NON_TROVATO", "Nessun prodotto con questo codice a barre");
@@ -55,19 +49,10 @@ const risposta = (prodotto: ProdottoDto, origine: LookupBarcode["origine"]): Loo
 
 export interface DipendenzeCatalogo {
   em: EntityManager;
-  redis: Redis;
-  logger: Logger;
   provider: ProviderAlimenti;
 }
 
-export function creaCatalogoService({ em, redis, logger, provider }: DipendenzeCatalogo) {
-  const limite = creaLimiteProvider(redis, logger);
-  const chiaveNonTrovato = (barcode: string) => `catalogo:non-trovato:${barcode}`;
-
-  async function giaNonTrovato(barcode: string): Promise<boolean> {
-    return (await redis.exists(chiaveNonTrovato(barcode)).catch(() => 0)) === 1;
-  }
-
+export function creaCatalogoService({ em, provider }: DipendenzeCatalogo) {
   /** Saves the provider product; on a concurrent import of the same barcode, returns that one. */
   async function salva(prodotto: ProdottoProvider): Promise<ProdottoCatalogo> {
     const entita = em.create(ProdottoCatalogo, versoEntita(prodotto));
@@ -87,16 +72,10 @@ export function creaCatalogoService({ em, redis, logger, provider }: DipendenzeC
       const barcode = normalizzaBarcode(codice);
       const esistente = await em.findOne(ProdottoCatalogo, { barcode });
       if (esistente) return risposta(versoDto(esistente), "catalogo");
-      if (await giaNonTrovato(barcode)) throw prodottoNonTrovato();
 
-      await limite.registraChiamata();
+      // A 429 from the provider becomes PROVIDER_OCCUPATO in the adapter.
       const trovato = await provider.cercaBarcode(barcode);
-      if (!trovato) {
-        await redis
-          .set(chiaveNonTrovato(barcode), "1", "EX", NON_TROVATO_TTL_S)
-          .catch((err) => logger.warn({ err }, "cache dei prodotti non trovati non disponibile"));
-        throw prodottoNonTrovato();
-      }
+      if (!trovato) throw prodottoNonTrovato();
       return risposta(versoDto(await salva(trovato)), "provider");
     },
   };

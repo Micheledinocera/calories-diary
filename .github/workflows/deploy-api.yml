@@ -61,7 +61,6 @@ jobs:
           docker run --rm \
             -e DATABASE_URL="$DATABASE_URL_DIRECT" \
             -e DATABASE_URL_DIRECT \
-            -e REDIS_URL=redis://non-usato:6379 \
             -e JWT_SECRET="$(openssl rand -base64 48)" \
             -e OFF_CONTATTO=deploy@example.com \
             "$IMAGE:$GITHUB_SHA" node dist/src/db/cli.js migration:up

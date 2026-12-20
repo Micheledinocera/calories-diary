@@ -1,5 +1,5 @@
 # Local development services.
-#   docker compose up -d                  -> Postgres + Redis (run API and web with `pnpm dev`)
+#   docker compose up -d                  -> Postgres (run API and web with `bun dev`)
 #   docker compose --profile api up -d    -> also the API from its Docker image (same image as production)
 
 services:
@@ -21,18 +21,6 @@ services:
       timeout: 3s
       retries: 10
 
-  redis:
-    image: redis:8-alpine
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   api:
     profiles: [api]
     build:
@@ -42,8 +30,6 @@ services:
       NODE_ENV: production
       PORT: 3001
       DATABASE_URL: postgres://calories:calories@postgres:5432/calories_diary
-      REDIS_URL: redis://redis:6379
-      REDIS_PREFIX: "calories-diary:docker:"
       CORS_ORIGINS: http://localhost:3000
       LOG_LEVEL: info
       # Local only: in production a random secret is set on the host.
@@ -55,9 +41,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
 volumes:
   postgres-data:
-  redis-data:

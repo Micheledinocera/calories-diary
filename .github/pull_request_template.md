@@ -16,10 +16,10 @@
 
 ## Come verificare
 
-- [ ] `pnpm typecheck`
-- [ ] `pnpm lint`
-- [ ] `pnpm test` (con `docker compose up -d`)
-- [ ] `pnpm build`
+- [ ] `bun run typecheck`
+- [ ] `bun run lint`
+- [ ] `bun run test` (con `docker compose up -d`)
+- [ ] `bun run build`
 - [ ] Verifica manuale: <!-- cosa cliccare o chiamare per vedere la modifica funzionare -->
 
 ## Note

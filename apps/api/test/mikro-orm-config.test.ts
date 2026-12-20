@@ -23,6 +23,15 @@ describe("config MikroORM", () => {
     expect(config.driverOptions).toEqual({ ssl: true });
   });
 
+  it("con sslmode=no-verify attiva TLS senza verificare il certificato (Supabase)", () => {
+    const config = creaConfigOrm({
+      ...env,
+      DATABASE_URL:
+        "postgresql://postgres.ref:segreta@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=no-verify",
+    });
+    expect(config.driverOptions).toEqual({ ssl: { rejectUnauthorized: false } });
+  });
+
   it("lascia la connessione in chiaro senza sslmode (Docker locale)", () => {
     const config = creaConfigOrm({
       ...env,

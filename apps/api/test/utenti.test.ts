@@ -2,31 +2,26 @@ import { randomUUID } from "node:crypto";
 import { MikroORM } from "@mikro-orm/postgresql";
 import { listaUtentiSchema, sessioneSchema, utenteSchema } from "@calories-diary/shared";
 import type { Express } from "express";
-import type { Redis } from "ioredis";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { creaApp } from "../src/app.js";
 import { caricaEnv } from "../src/config/env.js";
 import { creaConfigOrm } from "../src/db/mikro-orm.config.js";
 import { creaLogger } from "../src/lib/logger.js";
-import { creaRedis } from "../src/lib/redis.js";
 import { Alimento } from "../src/modules/alimenti/alimento.entity.js";
 import { creaProviderFinto } from "./provider-finto.js";
 import { adminTest, altroUtenteTest, utenteTest } from "./utenti-test.js";
 
 let orm: MikroORM;
-let redis: Redis;
 let app: Express;
 
 beforeAll(async () => {
   const env = caricaEnv();
   orm = await MikroORM.init(creaConfigOrm(env));
-  redis = creaRedis(env);
-  await redis.connect();
+
   app = creaApp({
     env,
     orm,
-    redis,
     logger: creaLogger(env),
     provider: creaProviderFinto().provider,
   });
@@ -34,7 +29,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await orm.close(true);
-  await redis.quit();
 });
 
 // Own IP (trust proxy is on): these logins do not count towards the limit of app.test.ts.

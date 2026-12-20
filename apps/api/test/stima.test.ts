@@ -2,14 +2,12 @@ import { randomUUID } from "node:crypto";
 import { MikroORM } from "@mikro-orm/postgresql";
 import { stimaFabbisognoSchema } from "@calories-diary/shared";
 import type { Express } from "express";
-import type { Redis } from "ioredis";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { creaApp } from "../src/app.js";
 import { caricaEnv } from "../src/config/env.js";
 import { creaConfigOrm } from "../src/db/mikro-orm.config.js";
 import { creaLogger } from "../src/lib/logger.js";
-import { creaRedis } from "../src/lib/redis.js";
 import { calcolaStima, mesiPrima } from "../src/modules/obiettivi/stima.js";
 import { creaProviderFinto } from "./provider-finto.js";
 import { utenteStimaTest } from "./utenti-test.js";
@@ -97,19 +95,16 @@ describe("calcolaStima", () => {
 
 describe("GET /obiettivi/stima", () => {
   let orm: MikroORM;
-  let redis: Redis;
   let app: Express;
   let auth: { Authorization: string };
 
   beforeAll(async () => {
     const env = caricaEnv();
     orm = await MikroORM.init(creaConfigOrm(env));
-    redis = creaRedis(env);
-    await redis.connect();
+
     app = creaApp({
       env,
       orm,
-      redis,
       logger: creaLogger(env),
       provider: creaProviderFinto().provider,
     });
@@ -119,7 +114,6 @@ describe("GET /obiettivi/stima", () => {
 
   afterAll(async () => {
     await orm.close(true);
-    await redis.quit();
   });
 
   const stima = async () =>
