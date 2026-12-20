@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-obiettivo.md
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-dismissione.md
   - raw/compiled/supabase-migration/2026-12-20-obiettivo.md
   - raw/compiled/supabase-migration/2026-12-20-preview-vercel.md
   - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
@@ -20,7 +22,7 @@ fonti:
 
 # Deploy
 
-Dove gira l'app in produzione, come ci arriva il codice e come si protegge il database. Il perché delle scelte è in [Scelte di deploy](./decisione-deploy.md); gli ambienti in [Sviluppo, check e ambienti](./sviluppo-e-ambienti.md). Con lo [spostamento su Supabase](./decisione-supabase.md) il codice pubblica l'API su una Edge Function di Supabase. **Fino alla release del passaggio** la produzione gira ancora su Render (immagine da GHCR) e Neon, con l'ultima versione pubblicata: la checklist è in [Spostamento su Supabase](./decisione-supabase.md#checklist-della-release-del-passaggio).
+Dove gira l'app in produzione, come ci arriva il codice e come si protegge il database. Il perché delle scelte è in [Scelte di deploy](./decisione-deploy.md); gli ambienti in [Sviluppo, check e ambienti](./sviluppo-e-ambienti.md). Con lo [spostamento su Supabase](./decisione-supabase.md) il codice pubblica l'API su una Edge Function di Supabase. In produzione dalla `v0.9.0` (2026-12-20).
 
 ## Mappa
 
@@ -34,7 +36,7 @@ Tutto su piani gratuiti, in Europa e nella stessa zona (Francoforte), così l'AP
 
 Il web chiama l'API direttamente: dominio diverso, CORS con `CORS_ORIGINS`, che accetta anche una wildcard per le preview di Vercel (`https://calories-diary-*-mdinocera.vercel.app`). L'indirizzo dell'API entra nel bundle alla build (`NUXT_PUBLIC_API_BASE`): se cambia, va rifatta la build su Vercel.
 
-Render, Neon, Upstash (Redis, già inutilizzato) e GHCR si spengono dopo la release del passaggio.
+Render, Neon, Upstash e GHCR, usati fino alla `v0.8.0`, sono dismessi.
 
 ## Pipeline dell'API
 
@@ -45,7 +47,7 @@ Render, Neon, Upstash (Redis, già inutilizzato) e GHCR si spengono dopo la rele
 3. `bun edge:bundle`, poi `APP_VERSION` = sha del commit come secret della funzione, e `supabase functions deploy api --use-api`. Con `SUPABASE_ACCESS_TOKEN` e `--yes`, perché la CLI di Supabase chiede conferma prima di cambiare un progetto remoto;
 4. smoke test: chiama `/health` per circa 4 minuti, finché risponde `ok` con la versione del commit.
 
-Il workflow non è ancora girato su GitHub: la prima volta sarà alla release del passaggio.
+`SUPABASE_ACCESS_TOKEN` è un token personale di Supabase limitato al progetto, con scadenza: va rinnovato su GitHub prima che scada. Serve almeno la scrittura sulle Edge Functions e sui loro secret (`edge_functions_secrets_write`): senza il secondo, `supabase secrets set` fallisce e il deploy si ferma.
 
 Non c'è staging, e su `develop` il workflow non parte. Anche l'avvio manuale (`workflow_dispatch`) pubblica solo se lanciato su `main`.
 
@@ -55,7 +57,7 @@ Nomi delle variabili; i valori stanno solo nei pannelli dei servizi e nei secret
 
 - **GitHub**, environment `production` (branch ammessi `main` e `develop`: il backup schedulato gira sul branch di default): secret `DATABASE_URL_DIRECT` (Session pooler, `sslmode=verify-full`), `SUPABASE_ACCESS_TOKEN`; variabili `API_URL` (URL della funzione), `SUPABASE_PROJECT_REF`, `BACKUP_AGE_RECIPIENT`.
 - **Secret della funzione** (Supabase, da `supabase/functions/.env` con `bunx supabase secrets set --env-file`): `NODE_ENV`, `DATABASE_URL` (Transaction pooler, `sslmode=verify-full`), `CORS_ORIGINS`, `JWT_SECRET`, `LOG_LEVEL`, `OFF_CONTATTO`. `APP_VERSION` la imposta il workflow. Significato in [Struttura dell'API](../tecnico/api/struttura.md).
-- **Vercel** (Production): `NUXT_PUBLIC_API_BASE`. Vercel sceglie bun dal `bun.lock` e ha già bun 1.4. In `apps/web/vercel.json`, `installCommand` è `bun install --frozen-lockfile` e `buildCommand` è `bun run build`: valgono più delle impostazioni del pannello. Con `bunx bun@<versione> install` la build falliva: `bunx` usciva con 1 senza messaggi. `ENABLE_EXPERIMENTAL_COREPACK`, che serviva a pnpm, va tolta dal pannello con la release che porta bun su `main`: Corepack non gestisce bun. Branch di produzione `main` (di default Vercel prende `develop`, il branch di default del repo). In `apps/web/vercel.json`, `git.deploymentEnabled` spegne il deploy automatico su ogni branch (`"**": false`) tranne `main` (`"main": true`; se un branch combacia con più regole basta un `true`): niente build e niente mail di errore da `develop`, feature o PR, che si provano in locale. Vale per i commit che contengono il file.
+- **Vercel** (Production): `NUXT_PUBLIC_API_BASE`. Quella di Preview punta ancora a Render: serve solo per una preview a mano, e in quel caso si passa con `--build-env`. Vercel sceglie bun dal `bun.lock` e ha già bun 1.4. In `apps/web/vercel.json`, `installCommand` è `bun install --frozen-lockfile` e `buildCommand` è `bun run build`: valgono più delle impostazioni del pannello. Con `bunx bun@<versione> install` la build falliva: `bunx` usciva con 1 senza messaggi. `ENABLE_EXPERIMENTAL_COREPACK`, che serviva a pnpm, va tolta dal pannello con la release che porta bun su `main`: Corepack non gestisce bun. Branch di produzione `main` (di default Vercel prende `develop`, il branch di default del repo). In `apps/web/vercel.json`, `git.deploymentEnabled` spegne il deploy automatico su ogni branch (`"**": false`) tranne `main` (`"main": true`; se un branch combacia con più regole basta un `true`): niente build e niente mail di errore da `develop`, feature o PR, che si provano in locale. Vale per i commit che contengono il file.
 
 Per provare il web prima di una release si può fare una preview a mano con la CLI di Vercel (`vercel link`, poi `vercel deploy --build-env NUXT_PUBLIC_API_BASE=<api>`). Senza `--prod` la produzione non cambia. Due attenzioni:
 

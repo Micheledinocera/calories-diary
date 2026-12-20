@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-obiettivo.md
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-dismissione.md
   - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
   - raw/compiled/supabase-migration/2026-12-20-preview-vercel.md
   - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
@@ -50,10 +52,10 @@ Hosting interamente gratuito (senza carta di credito né crediti a scadenza); co
 | Ambiente | Branch | Web | API | DB |
 |---|---|---|---|---|
 | Locale | — | localhost:3000 (anche dalla rete locale) | localhost:3001 (dal web: `/api`) | Docker |
-| Production | `main` | Vercel | Edge Function `api` di Supabase (fino alla release del passaggio: Render) | Supabase (fino al passaggio: Neon) |
+| Production | `main` | Vercel | Edge Function `api` di Supabase | Supabase |
 
 - Niente staging: su `develop` non è collegato nessun ambiente.
-- Il progetto Supabase di prova è diventato quello di produzione: fino alla release del passaggio ha solo dati di prova (vedi [Spostamento su Supabase](./decisione-supabase.md#passaggio)).
+- Il progetto Supabase di prova è diventato quello di produzione (vedi [Spostamento su Supabase](./decisione-supabase.md#passaggio)).
 - Niente preview automatiche: Vercel fa il deploy solo da `main`, e feature e PR si provano in locale. Una preview a mano con la CLI di Vercel resta possibile (vedi [Deploy](./deploy.md#configurazione)).
 - In locale il web può chiamare la funzione deployata invece dell'API locale: `NUXT_PUBLIC_API_BASE=https://<ref>.supabase.co/functions/v1/api` in `apps/web/.env`, che vale anche in sviluppo. La funzione accetta solo l'origine `http://localhost:3000`.
 - Pipeline di deploy dell'API, configurazione e backup: [Deploy](./deploy.md).

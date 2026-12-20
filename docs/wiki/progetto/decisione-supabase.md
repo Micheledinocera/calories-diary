@@ -3,6 +3,8 @@ tipo: decisione
 stato: presa
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-obiettivo.md
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-dismissione.md
   - raw/compiled/supabase-migration/2026-12-20-obiettivo.md
   - raw/compiled/supabase-migration/2026-12-20-domande-aperte.md
   - raw/compiled/supabase-migration/2026-12-20-decisioni.md
@@ -20,7 +22,7 @@ fonti:
 
 # Spostamento su Supabase
 
-I servizi gratuiti usati oggi ([Deploy](./deploy.md): Render, Neon, Upstash, GHCR) danno spesso errori. Lo studio valuta di portare l'API in una Edge Function di Supabase e il database sul Postgres di Supabase, togliendo l'infrastruttura che non serve a un'app personale usata da poche persone. Finché il passaggio non è completo, in produzione vale quanto descritto in [Deploy](./deploy.md) e [Scelte di deploy](./decisione-deploy.md).
+I servizi gratuiti usati fino alla `v0.8.0` (Render, Neon, Upstash, GHCR) davano spesso errori. Per questo l'API è passata in una Edge Function di Supabase e il database sul Postgres di Supabase, togliendo l'infrastruttura che non serve a un'app personale usata da poche persone. Il passaggio è in produzione dalla `v0.9.0` (2026-12-20); com'è fatto oggi il deploy è in [Deploy](./deploy.md).
 
 ## Già deciso
 
@@ -60,32 +62,20 @@ Confermato dall'utente il 2026-12-20:
 
 - **Progetto di produzione**: si riusa il progetto Supabase di prova (Francoforte, Postgres 17). Prima di importare i dati da Neon si tolgono i dati di prova e si cambia `JWT_SECRET`.
 - **Certificato verificato**: verso Supabase la connessione usa `sslmode=verify-full`, con la CA pubblica di Supabase nel codice ([Database](../tecnico/api/database.md#configurazione)).
-- **La produzione attuale non si tocca** finché il nuovo deploy non è provato. Il passaggio avviene con la release successiva, che avvia l'utente.
+- **La produzione precedente non si tocca** finché il nuovo deploy non è provato: il passaggio avviene con una release.
 - **Niente `supabase functions serve` in locale**: la funzione si prova sul progetto Supabase dopo il deploy. In locale resta l'API in Node.
 
-Il codice è pronto: deploy della funzione da `main`, backup verso Supabase, immagine Docker tolta ([Deploy](./deploy.md)). La funzione gira sul progetto con verify-full, e una preview del web su Vercel è stata costruita contro di essa. Non c'è stata una prova completa dall'interfaccia: il database del progetto ha solo i dati di prova.
+Fatto con la release `v0.9.0` (2026-12-20):
 
-### Checklist della release del passaggio
+- secret e variabili di GitHub e della funzione, con un `JWT_SECRET` nuovo (le sessioni sono ripartite da zero);
+- `NUXT_PUBLIC_API_BASE` di Vercel puntato alla funzione;
+- dati di prova tolti e schema `public` copiato da Neon. Le righe di ogni tabella sono risultate uguali;
+- release: migrazioni, deploy della funzione e smoke test dal workflow. Al primo giro il deploy si è fermato per un permesso mancante del token, `edge_functions_secrets_write` (vedi [Deploy](./deploy.md#pipeline-dellapi)), poi il job rilanciato è riuscito.
 
-Prima di `/release`, a mano:
-
-1. **GitHub**, environment `production`:
-   - nuovo secret `SUPABASE_ACCESS_TOKEN`;
-   - nuova variabile `SUPABASE_PROJECT_REF`;
-   - `DATABASE_URL_DIRECT`: la stringa del Session pooler di Supabase (porta 5432), con `?sslmode=verify-full`;
-   - `API_URL`: `https://<ref>.supabase.co/functions/v1/api`.
-2. **Secret della funzione** (`supabase/functions/.env`, poi `bunx supabase secrets set --env-file`):
-   - `JWT_SECRET` nuovo: le sessioni aperte scadono;
-   - `CORS_ORIGINS` con anche `https://calories-diary.vercel.app`.
-3. **Dati**: togliere i dati di prova, poi copiare lo schema `public` da Neon. Dump col client 18, `pg_restore --no-owner --no-privileges` verso il Session pooler. Va fatto subito prima della release, senza usare l'app nel frattempo.
-4. **Vercel**, Production: `NUXT_PUBLIC_API_BASE` = l'URL della funzione. Togliere `ENABLE_EXPERIMENTAL_COREPACK`.
-5. `/release`: il workflow migra il database e fa il deploy della funzione, Vercel fa la build del web.
-
-Dopo la release, quando l'app funziona: spegnere il servizio Render, il progetto Neon e il database Upstash; cancellare l'immagine su GHCR e il secret `RENDER_DEPLOY_HOOK`.
+L'utente ha verificato l'app in produzione. Dopo il passaggio il backup notturno parte da Supabase (provato a mano: riuscito). Render, Neon, Upstash e il pacchetto su GHCR sono dismessi, e il secret `RENDER_DEPLOY_HOOK` è stato tolto.
 
 ## Domande aperte
 
 - Il `pg_dump` notturno conta come attività che evita la pausa del progetto dopo 7 giorni? La documentazione (https://supabase.com/docs/guides/platform/free-project-pausing) parla di «user database activity» e dice che di solito bastano poche richieste al giorno, ma non cita i dump. L'uso quotidiano dell'app basta comunque, e prima della pausa arriva un'email.
-- Restore sul progetto vero: un dump di Postgres 18 si ripristina su Postgres 17 (provato in locale con `pg_restore` 17 e 18), ma non ancora sul database di Supabase, con i suoi ruoli ed estensioni.
-- Il workflow `Deploy API` su Supabase non è ancora girato su GitHub: si vede alla release del passaggio.
+- Restore di un backup notturno di Supabase: non ancora provato. Il dump contiene anche gli schemi di Supabase, e per l'app si ripristina solo `public`.
 - Memoria usata dal worker: il CLI non la mostra, si guarda dal pannello dopo il deploy.
