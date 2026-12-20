@@ -11,7 +11,15 @@ import { creaOpenFoodFacts } from "./modules/catalogo/open-food-facts.js";
 
 const avvio = performance.now();
 const env = caricaEnv(process.env);
-const logger = creaLogger(env);
+
+// The Supabase runtime refuses writes to the environment ("NotSupported"), and MikroORM writes
+// MIKRO_ORM_COLORS during init: it gets a writable copy instead.
+Object.defineProperty(globalThis.process, "env", {
+  value: { ...process.env },
+  writable: true,
+  configurable: true,
+});
+const logger = creaLogger(env, { write: (riga: string) => console.log(riga.trimEnd()) });
 const orm = await MikroORM.init(creaConfigOrm(env));
 const provider = creaOpenFoodFacts({
   baseUrl: env.OFF_BASE_URL,
