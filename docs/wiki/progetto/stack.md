@@ -2,6 +2,7 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
   - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
   - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
   - raw/compiled/supabase-prototype/2026-12-20-bun-ctrlc.md
@@ -36,7 +37,7 @@ Regola: si usano le **ultime versioni stabili compatibili tra loro**, verificate
 
 - **Versioni fissate, niente Dependabot**: le dipendenze sono molto interconnesse (Nuxt e moduli PWA, TypeScript con typescript-eslint e vue-tsc, MikroORM) e gli aggiornamenti automatici uno alla volta rompevano gli allineamenti. Tutti i `package.json` usano versioni esatte, senza `^` né `~`, e `install.exact = true` in `bunfig.toml` fa salvare versioni esatte anche a `bun add`. Ogni tanto si controllano le versioni nuove (`bun outdated -r`) e si decide cosa portare dentro, a gruppi coerenti, in una feature dedicata con i check verdi.
 - **TypeScript 6.0, non 7**: TypeScript 7 (port nativo) non espone ancora l'API JS usata da typescript-eslint e vue-tsc.
-- **`@types/node` sulla 24.x**: segue il runtime (Node 24 in `.nvmrc`, `engines` e immagine Docker), non l'ultima versione dei tipi.
+- **`@types/node` sulla 24.x**: segue il runtime (Node 24 in `.nvmrc` ed `engines`), non l'ultima versione dei tipi.
 - **`vite-plugin-pwa` 1.x e `@vite-pwa/assets-generator` 1.x**: `@vite-pwa/nuxt` 1.1.1 dipende da `vite-plugin-pwa ^1.2.0` e ha come peer `assets-generator ^1.0.0`. Le 2.x si portano dentro solo quando `@vite-pwa/nuxt` le supporta, altrimenti si installano due copie del plugin.
 - **Lettore di barcode**: `barcode-detector` perché mantenuto (rilasci regolari, MIT) e basato su ZXing-C++, più veloce del porting JS. Scartate `html5-qrcode` e `qr-scanner` (ferme dal 2023 e dal 2022) e `@zxing/library` / `@zxing/browser` (in manutenzione). `zxing-wasm` è dipendenza diretta del web solo per importare il `.wasm` con `?url` (con i `node_modules` isolati la dipendenza transitiva non si risolve): va tenuto alla stessa versione richiesta da `barcode-detector`.
 - **MikroORM 7** con `defineEntity` (niente decorator né reflect-metadata).
@@ -55,4 +56,4 @@ Regola: si usano le **ultime versioni stabili compatibili tra loro**, verificate
 | `context7` | `.mcp.json` | Documentazione aggiornata delle librerie (MikroORM, Express, zod, Dexie, Vitest…) |
 | `playwright` | `.mcp.json` | Provare la PWA nel browser |
 
-Non configurati: gli MCP ufficiali di Render, Neon e Vercel. Vedi le domande aperte di [Deploy](./deploy.md).
+Non configurati: gli MCP ufficiali di Supabase e Vercel. Vedi le domande aperte di [Deploy](./deploy.md).

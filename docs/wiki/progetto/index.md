@@ -14,5 +14,5 @@ Come è costruito e gestito il progetto: repo, stack, ambienti, git-flow, wiki.
 - [Sviluppo, check e ambienti](./sviluppo-e-ambienti.md): Docker locale, check in locale, ambienti.
 - [Flusso di una feature e del wiki](./flusso-feature.md): `/start`, `/close` con squash merge automatico, ingest in `feature/ingest-<nome>` dopo il merge.
 - [Deploy](./deploy.md): mappa dei servizi, pipeline dell'API, configurazione, backup e restore, release, limiti dei piani gratuiti.
-- [Scelte di deploy](./decisione-deploy.md): GHCR pubblico, domini gratuiti, backup cifrato, chiamate dirette all'API, niente staging, niente CI su GitHub, deploy solo da `main` · presa
-- [Spostamento su Supabase](./decisione-supabase.md): API in una Edge Function con MikroORM e database su Supabase, solo Vercel e Supabase in produzione, via Redis e immagine Docker; prototipo fatto, passaggio da completare · presa
+- [Scelte di deploy](./decisione-deploy.md): domini gratuiti, backup cifrato, chiamate dirette all'API, niente staging, niente CI su GitHub, deploy solo da `main` · presa
+- [Spostamento su Supabase](./decisione-supabase.md): API in una Edge Function con MikroORM e database su Supabase, solo Vercel e Supabase in produzione, via Redis e immagine Docker; codice pronto, passaggio con la prossima release · presa

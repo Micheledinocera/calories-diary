@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
+  - raw/compiled/supabase-migration/2026-12-20-preview-vercel.md
   - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
   - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
   - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
@@ -27,7 +29,7 @@ Ogni funzionalità si realizza e si verifica prima in locale con Docker. Il depl
 
 ## Sviluppo locale
 
-- `docker-compose.yml`: PostgreSQL (Redis non c'è più). Con il profilo `api` avvia anche l'API dalla stessa immagine Docker della produzione.
+- `docker-compose.yml`: solo PostgreSQL. L'API non ha più un'immagine Docker: in produzione gira nella Edge Function di Supabase.
 - Lo script di init di Postgres crea anche il database dei test (`calories_diary_test`).
 - `bun dev` avvia API, web e `packages/shared` in watch con Turborepo (`turbo.json`, `ui: "tui"`): un pannello di log per processo, Ctrl+C chiude tutto, anche da Git Bash. Turborepo serve solo per `dev`; gli altri script usano `bun --filter` (vedi [Stack](./stack.md#scelte-e-vincoli)).
 - `scripts/dev.mjs` lancia turbo con Node, non con `turbo` nello script: su Windows pnpm eseguiva gli script con `cmd /c`, `turbo` diventerebbe `node_modules/.bin/turbo.cmd` e a Ctrl+C cmd chiederebbe "Terminare il processo batch (S/N)?", lasciando il terminale appeso.
@@ -43,19 +45,19 @@ Ogni funzionalità si realizza e si verifica prima in locale con Docker. Il depl
 
 ## Ambienti
 
-Hosting interamente gratuito (senza carta di credito né crediti a scadenza); cold start e sospensione per inattività sono accettati. Tutto ciò che gira lato server è containerizzato, per poterlo spostare (es. su AWS) cambiando solo il target di deploy.
+Hosting interamente gratuito (senza carta di credito né crediti a scadenza); cold start e sospensione per inattività sono accettati. L'API è un'app Express che gira sia in Node sia nella Edge Function: per spostarla basta cambiare l'entrypoint e il deploy.
 
 | Ambiente | Branch | Web | API | DB |
 |---|---|---|---|---|
 | Locale | — | localhost:3000 (anche dalla rete locale) | localhost:3001 (dal web: `/api`) | Docker |
-| Production | `main` | Vercel | Render (immagine da GHCR) | Neon |
-| Prototipo Supabase | — | — | Edge Function `api` | Supabase |
+| Production | `main` | Vercel | Edge Function `api` di Supabase (fino alla release del passaggio: Render) | Supabase (fino al passaggio: Neon) |
 
 - Niente staging: su `develop` non è collegato nessun ambiente.
-- Il prototipo Supabase è un progetto di prova, aggiornato a mano dal PC (vedi [Struttura dell'API](../tecnico/api/struttura.md#edge-function-di-supabase)). Redis non c'è più in nessun ambiente: su Render le sue variabili restano ma non si usano, e Upstash si può spegnere dopo la release che lo toglie.
-- Niente preview: Vercel fa il deploy solo da `main` (vedi [Deploy](./deploy.md#configurazione)); feature e PR si provano in locale.
+- Il progetto Supabase di prova è diventato quello di produzione: fino alla release del passaggio ha solo dati di prova (vedi [Spostamento su Supabase](./decisione-supabase.md#passaggio)).
+- Niente preview automatiche: Vercel fa il deploy solo da `main`, e feature e PR si provano in locale. Una preview a mano con la CLI di Vercel resta possibile (vedi [Deploy](./deploy.md#configurazione)).
+- In locale il web può chiamare la funzione deployata invece dell'API locale: `NUXT_PUBLIC_API_BASE=https://<ref>.supabase.co/functions/v1/api` in `apps/web/.env`, che vale anche in sviluppo. La funzione accetta solo l'origine `http://localhost:3000`.
 - Pipeline di deploy dell'API, configurazione e backup: [Deploy](./deploy.md).
-- Le migrazioni non girano mai all'avvio del container: le lancia la pipeline di deploy.
+- Le migrazioni non girano mai all'avvio dell'API: le lancia la pipeline di deploy.
 
 ## Identità git
 
