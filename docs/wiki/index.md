@@ -13,3 +13,4 @@ PWA personale per il tracciamento giornaliero di calorie e macronutrienti. Si pa
 Decisioni `aperta` o `in analisi`.
 
 - [Cache offline in sola lettura](./progetto/decisione-cache-offline.md) · in analisi
+- [Spostamento su Supabase](./progetto/decisione-supabase.md) · in analisi
