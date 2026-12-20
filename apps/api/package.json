@@ -18,7 +18,8 @@
     "seed": "tsx --env-file-if-exists=.env src/db/cli.ts seed",
     "seed:demo": "tsx --env-file-if-exists=.env src/db/cli.ts seed:demo",
     "utente:crea": "tsx --env-file-if-exists=.env src/db/cli.ts utente:crea",
-    "utente:admin": "tsx --env-file-if-exists=.env src/db/cli.ts utente:admin"
+    "utente:admin": "tsx --env-file-if-exists=.env src/db/cli.ts utente:admin",
+    "edge:bundle": "bun scripts/bundle-edge.mjs"
   },
   "dependencies": {
     "@calories-diary/shared": "workspace:*",

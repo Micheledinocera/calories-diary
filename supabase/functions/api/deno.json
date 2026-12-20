@@ -1,0 +1,26 @@
+{
+  "imports": {
+    "zod": "npm:zod@4.6.7",
+    "zod/": "npm:/zod@4.6.7/",
+    "@mikro-orm/core": "npm:@mikro-orm/core@7.2.5",
+    "@mikro-orm/core/": "npm:/@mikro-orm/core@7.2.5/",
+    "@mikro-orm/migrations": "npm:@mikro-orm/migrations@7.2.5",
+    "@mikro-orm/migrations/": "npm:/@mikro-orm/migrations@7.2.5/",
+    "@mikro-orm/postgresql": "npm:@mikro-orm/postgresql@7.2.5",
+    "@mikro-orm/postgresql/": "npm:/@mikro-orm/postgresql@7.2.5/",
+    "@mikro-orm/seeder": "npm:@mikro-orm/seeder@7.2.5",
+    "@mikro-orm/seeder/": "npm:/@mikro-orm/seeder@7.2.5/",
+    "cors": "npm:cors@2.8.6",
+    "cors/": "npm:/cors@2.8.6/",
+    "express": "npm:express@5.3.0",
+    "express/": "npm:/express@5.3.0/",
+    "helmet": "npm:helmet@8.3.0",
+    "helmet/": "npm:/helmet@8.3.0/",
+    "jose": "npm:jose@6.2.13",
+    "jose/": "npm:/jose@6.2.13/",
+    "pino": "npm:pino@10.4.0",
+    "pino/": "npm:/pino@10.4.0/",
+    "pino-http": "npm:pino-http@11.0.0",
+    "pino-http/": "npm:/pino-http@11.0.0/"
+  }
+}
