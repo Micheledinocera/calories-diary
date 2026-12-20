@@ -1,5 +1,5 @@
 # Local development services.
-#   docker compose up -d                  -> Postgres + Redis (run API and web with `pnpm dev`)
+#   docker compose up -d                  -> Postgres + Redis (run API and web with `bun dev`)
 #   docker compose --profile api up -d    -> also the API from its Docker image (same image as production)
 
 services:
