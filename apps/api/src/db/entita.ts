@@ -8,6 +8,7 @@ import { Peso } from "../modules/diario/peso.entity.js";
 import { Voce } from "../modules/diario/voce.entity.js";
 import { PastoPreferito } from "../modules/pasti-preferiti/pasto-preferito.entity.js";
 import { Tag } from "../modules/pasti-preferiti/tag.entity.js";
+import { UsoPastoPreferito } from "../modules/pasti-preferiti/uso-pasto-preferito.entity.js";
 import { VocePreferita } from "../modules/pasti-preferiti/voce-preferita.entity.js";
 import { Utente } from "../modules/utenti/utente.entity.js";
 
@@ -25,4 +26,5 @@ export const entita = [
   PastoPreferito,
   VocePreferita,
   Tag,
+  UsoPastoPreferito,
 ];

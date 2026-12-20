@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { avvisoCatalogoSchema, unitaBaseSchema } from "./catalogo.js";
-import { paginaSchema, paginazioneSchema } from "./paginazione.js";
+import { ordineElencoSchema, paginaSchema, paginazioneSchema } from "./paginazione.js";
 
 const valore = z
   .number("Inserisci un numero")
@@ -126,15 +126,10 @@ export const modificaAlimentoSchema = z
 
 export type ModificaAlimento = z.input<typeof modificaAlimentoSchema>;
 
-/** Orders of `GET /alimenti`: last used, by use (frequency, then recency), by name. */
-export const ordineAlimentiSchema = z.enum(["recenti", "uso", "nome", "nomeDesc"]);
-
-export type OrdineAlimenti = z.infer<typeof ordineAlimentiSchema>;
-
 /** Query of `GET /alimenti`. */
 export const filtriAlimentiSchema = z.object({
   q: z.string().trim().max(100).optional(),
-  ordine: ordineAlimentiSchema.default("uso"),
+  ordine: ordineElencoSchema.default("uso"),
   archiviati: z.stringbool().default(false),
   ...paginazioneSchema.shape,
 });

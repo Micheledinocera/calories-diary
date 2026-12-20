@@ -140,25 +140,37 @@ describe("/pasti-preferiti", () => {
     expect(await elenca({ q: "100%_inesistente" })).toEqual([]);
   });
 
-  it("ordina per nome e per data di inserimento", async () => {
+  it("ordina per uso e per kcal del pasto, e divide l'elenco in pagine", async () => {
     const prefisso = `Ordine ${randomUUID().slice(0, 8)}`;
-    const voci = [{ alimento: pane, quantita: 100 }];
-    const primo = (await crea(`${prefisso} B`, voci).expect(201)).body.id as string;
-    const secondo = (await crea(`${prefisso} C`, voci).expect(201)).body.id as string;
-    const terzo = (await crea(`${prefisso} A`, voci).expect(201)).body.id as string;
-    const ordinati = async (ordine: string) =>
-      (await elenca({ q: prefisso, ordine })).map((p) => p.id);
+    const conPane = (quantita: number) => [{ alimento: pane, quantita }];
+    const primo = (await crea(`${prefisso} B`, conPane(100)).expect(201)).body.id as string;
+    const secondo = (await crea(`${prefisso} C`, conPane(200)).expect(201)).body.id as string;
+    const terzo = (await crea(`${prefisso} A`, conPane(50)).expect(201)).body.id as string;
+    const ordinati = async (ordine?: string) =>
+      (await elenca(ordine ? { q: prefisso, ordine } : { q: prefisso })).map((p) => p.id);
 
-    expect(await ordinati("nome")).toEqual([terzo, primo, secondo]);
-    expect(await ordinati("nomeDesc")).toEqual([secondo, primo, terzo]);
-    expect(await ordinati("inseritiRecenti")).toEqual([terzo, secondo, primo]);
-    expect(await ordinati("inseritiLontani")).toEqual([primo, secondo, terzo]);
+    expect(await ordinati("kcal")).toEqual([terzo, primo, secondo]);
+    expect(await ordinati("kcalDesc")).toEqual([secondo, primo, terzo]);
+    // Never used: by name; an old order falls back to the default.
+    expect(await ordinati()).toEqual([terzo, primo, secondo]);
+    expect(await ordinati("inseritiRecenti")).toEqual([terzo, primo, secondo]);
+
+    // Used twice and once: most used first, then the unused one; another user's use is theirs.
+    await aggiungi("2027-02-01", { preferito: secondo, tipo: "pranzo" }).expect(200);
+    await aggiungi("2027-02-02", { preferito: secondo, tipo: "pranzo" }).expect(200);
+    await aggiungi("2027-02-01", { preferito: primo, tipo: "cena" }).expect(200);
+    expect(await ordinati("uso")).toEqual([secondo, primo, terzo]);
+    expect((await elenca({ q: prefisso }, altro)).map((p) => p.id)).toEqual([
+      terzo,
+      primo,
+      secondo,
+    ]);
 
     const seconda = paginaPastiPreferitiSchema.parse(
       (
         await request(app)
           .get("/pasti-preferiti")
-          .query({ q: prefisso, ordine: "nome", pagina: 2, limite: 2 })
+          .query({ q: prefisso, ordine: "kcal", pagina: 2, limite: 2 })
           .set(auth)
           .expect(200)
       ).body,

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { OrdineElenco } from "@calories-diary/shared";
+
 const aperto = defineModel<boolean>("open", { required: true });
 defineProps<{ nomePasto: string }>();
 const emit = defineEmits<{ scelta: [id: string] }>();
@@ -17,14 +19,22 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 const autore = ref<"miei" | "tutti">("miei");
 const tag = ref<string[]>([]);
+// The orders of the Piatti screen, "Più usati" at every opening.
+const ordine = ref<OrdineElenco>("uso");
 
 // One instance per meal: a key of its own, and nothing loaded until it is opened.
 const { data, status, error, refresh } = useAsyncData(
   `scelta-preferito-${useId()}`,
   async () =>
-    (await elenca({ q: testo.value.trim() || undefined, autore: autore.value, tag: tag.value }))
-      .elementi,
-  { watch: [testo, autore, tag], immediate: false },
+    (
+      await elenca({
+        q: testo.value.trim() || undefined,
+        autore: autore.value,
+        ordine: ordine.value,
+        tag: tag.value,
+      })
+    ).elementi,
+  { watch: [testo, autore, ordine, tag], immediate: false },
 );
 
 watch(aperto, (a) => {
@@ -32,6 +42,7 @@ watch(aperto, (a) => {
   cerca.value = "";
   testo.value = "";
   tag.value = [];
+  ordine.value = "uso";
   refresh();
 });
 
@@ -62,7 +73,10 @@ const errore = computed(() => (error.value ? normalizzaErrore(error.value) : nul
         class="w-full"
         :loading="status === 'pending'"
       />
-      <FiltroPastiPreferiti v-model="autore" />
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <FiltroPastiPreferiti v-model="autore" />
+        <SelettoreOrdine v-model="ordine" :opzioni="ordinamentiElenco" />
+      </div>
       <FiltroTag v-model="tag" />
       <UAlert
         v-if="errore"

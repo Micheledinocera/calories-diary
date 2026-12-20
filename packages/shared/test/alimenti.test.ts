@@ -45,4 +45,11 @@ describe("filtriAlimentiSchema", () => {
       limite: 5,
     });
   });
+
+  it('accetta gli ordini per kcal e riporta su "uso" quelli tolti', () => {
+    expect(filtriAlimentiSchema.parse({ ordine: "kcalDesc" }).ordine).toBe("kcalDesc");
+    expect(filtriAlimentiSchema.parse({ ordine: "recenti" }).ordine).toBe("uso");
+    expect(filtriAlimentiSchema.parse({ ordine: "nome" }).ordine).toBe("uso");
+    expect(filtriAlimentiSchema.safeParse({ ordine: "boh" }).success).toBe(false);
+  });
 });

@@ -16,6 +16,7 @@ import { ErroreApp, nonTrovato } from "../../lib/errori.js";
 import { Alimento } from "../alimenti/alimento.entity.js";
 import { usoDi, usoPer } from "../alimenti/uso.js";
 import { PastoPreferito } from "../pasti-preferiti/pasto-preferito.entity.js";
+import { UsoPastoPreferito } from "../pasti-preferiti/uso-pasto-preferito.entity.js";
 import { VocePreferita } from "../pasti-preferiti/voce-preferita.entity.js";
 import { Pasto } from "./pasto.entity.js";
 import { Peso } from "./peso.entity.js";
@@ -289,6 +290,13 @@ export function creaDiarioService(em: EntityManager) {
       }
       await aggiungiVoci(utenteId, pasto, voci);
       if (voci.length === salvato.voci.length) pasto.preferito = salvato;
+      // "Più usati" of the favorite meals: every addition counts, also with archived foods left
+      // out, and removing the meal later does not take it back.
+      const uso =
+        (await em.findOne(UsoPastoPreferito, { utente: utenteId, pastoPreferito: salvato })) ??
+        em.create(UsoPastoPreferito, { utente: utenteId, pastoPreferito: salvato });
+      uso.utilizzi += 1;
+      uso.ultimoUso = new Date();
       await salva();
       em.clear();
       return giornata(utenteId, pasto.giorno);
