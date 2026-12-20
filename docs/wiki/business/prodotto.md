@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/compare-meals/2026-12-20-obiettivo.md
+  - raw/compiled/compare-meals/2026-12-20-implementazione.md
   - raw/compiled/sort-options/2026-12-20-obiettivo.md
   - raw/compiled/sort-options/2026-12-20-implementazione.md
   - raw/compiled/percentuale-fabbisogno/2026-12-20-obiettivo.md
@@ -122,6 +124,11 @@ Un pasto preferito è "usato" quando l'utente lo **aggiunge al diario** (anche s
 - Schermata **Pasti preferiti**, come Alimenti: ci sono i pasti di tutti gli utenti, filtrati di base su "I miei pasti". Tutti li vedono, con lo username dell'autore, e li aggiungono al diario; solo l'autore li modifica o li elimina. L'elenco usa gli **Ordinamenti** comuni (sopra).
 - **Tag** (in `tag-system`): un solo vocabolario **condiviso** tra tutti gli utenti. Solo l'autore aggiunge o toglie i tag di un preferito, nella sua schermata, scegliendo tra quelli esistenti o creandone di nuovi. Un tag si salva in minuscolo con spazi singoli ("Pre Allenamento" e "pre allenamento" sono lo stesso), da 1 a 30 caratteri, al massimo 10 per pasto. Un tag che nessun pasto ha più non si propone. "Salva come preferito" dal diario crea il pasto senza tag.
 - **Filtro per tag**, sempre visibile nella ricerca dei pasti (schermata Pasti preferiti e "Aggiungi preferito" del diario): i **5 tag più usati**, contati sui pasti di tutti gli utenti, e gli altri dietro "Altri tag", che espande l'elenco. Con più tag scelti si vedono solo i pasti che li hanno **tutti**.
+
+**Confronto dei pasti preferiti** (in `compare-meals`): pasti preferiti (piatti) affiancati in colonne, con kcal, carboidrati, proteine e grassi; in verde le kcal più basse e le proteine più alte. Solo piatti, non alimenti: le quantità sono già fissate nel piatto.
+- **Dalla giornata**, con "Confronta" sotto ogni pasto (quando la giornata è modificabile): la prima colonna è il pasto com'è adesso, poi **al massimo 2 piatti**. Serve a "aggiustarsi" in una giornata sforata senza togliere e rimettere piatti: la riga **Giornata** dice quante kcal avrebbe il giorno con ciascun piatto al posto del pasto, rispetto al fabbisogno. Gli alimenti archiviati dall'utente non contano, perché il diario li salterebbe.
+- **Usa questo**, sotto ogni piatto: sostituisce il pasto con il piatto in un colpo solo (dopo una conferma, se il pasto ha alimenti) e torna alla giornata. Il pasto resta al suo posto, diventa identico al piatto (stella piena) e il piatto conta un uso.
+- **Dalla schermata Pasti preferiti**: "Confronta" fa scegliere da 2 a **3 piatti**; senza pasto attuale non c'è la riga Giornata.
 
 **Copia di una giornata** (in `meals`): si valorizza una giornata con i pasti di un'altra del proprio diario. Le voci si **aggiungono** a quelle presenti: ogni pasto principale riceve quelle del pasto corrispondente, gli spuntini vanno in fondo. Non si cancella nulla.
 
