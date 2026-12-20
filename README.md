@@ -12,45 +12,45 @@ PWA personale per il tracciamento giornaliero di calorie e macronutrienti: diari
 | Cache     | Redis 8 (`ioredis`)                             |
 | Condiviso | `packages/shared`: tipi e schemi zod            |
 | Qualità   | ESLint, Prettier, Vitest, Supertest, commitlint |
-| Monorepo  | pnpm workspaces                                 |
+| Monorepo  | bun workspaces                                  |
 
 ## Requisiti
 
-- Node.js 24 (`.nvmrc`) e pnpm 12 (`packageManager` in `package.json`)
+- Node.js 24 (`.nvmrc`) e bun 1.4 (`packageManager` in `package.json`)
 - Docker (per Postgres e Redis)
 
 ## Avvio locale
 
 ```bash
-pnpm install
+bun install
 docker compose up -d
 cp apps/api/.env.example apps/api/.env && cp apps/web/.env.example apps/web/.env
-pnpm db:migrate && pnpm db:seed
-pnpm dev
+bun db:migrate && bun db:seed
+bun dev
 ```
 
 - Web: http://localhost:3000
 - API: http://localhost:3001 (stato: `/health`); dal web in sviluppo si chiama `/api`, che Nuxt inoltra all'API.
 
-`pnpm dev` usa Turborepo: una schermata con un pannello di log per processo (frecce per cambiare processo, `i` per scrivere nel processo selezionato, Ctrl+C per fermare tutto). Prima di partire chiude i processi di sviluppo rimasti appesi da un terminale chiuso male; `pnpm dev:stop` fa solo quello.
+`bun dev` usa Turborepo: una schermata con un pannello di log per processo (frecce per cambiare processo, `i` per scrivere nel processo selezionato, Ctrl+C per fermare tutto). Prima di partire chiude i processi di sviluppo rimasti appesi da un terminale chiuso male; `bun dev:stop` fa solo quello.
 
-Da telefono (stessa rete Wi-Fi): il web è esposto anche sulla rete locale, all'URL `http://<ip-del-pc>:3000` stampato da Nuxt. La fotocamera (scansione del barcode) richiede HTTPS: per provarla usa `pnpm dev:https`, con certificato autofirmato da accettare sul telefono.
+Da telefono (stessa rete Wi-Fi): il web è esposto anche sulla rete locale, all'URL `http://<ip-del-pc>:3000` stampato da Nuxt. La fotocamera (scansione del barcode) richiede HTTPS: per provarla usa `bun dev:https`, con certificato autofirmato da accettare sul telefono.
 
-Per provare l'API dalla stessa immagine Docker della produzione: `docker compose --profile api up -d --build` (prima ferma `pnpm dev`, usa la porta 3001).
+Per provare l'API dalla stessa immagine Docker della produzione: `docker compose --profile api up -d --build` (prima ferma `bun dev`, usa la porta 3001).
 
 ## Script principali (dalla root)
 
-| Script                                                      | Cosa fa                                                               |
-| ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`                                                  | API (tsx watch), web (Nuxt) e `shared` in watch, con Turborepo        |
-| `pnpm dev:https`                                            | Come `pnpm dev`, con il web in HTTPS (serve per la fotocamera)        |
-| `pnpm dev:stop`                                             | Chiude i processi di sviluppo rimasti appesi                          |
-| `pnpm build`                                                | Build di tutti i pacchetti (web: sito statico in `.output/public`)    |
-| `pnpm typecheck` · `pnpm lint` · `pnpm test`                | Controlli; i test dell'API richiedono `docker compose up -d`          |
-| `pnpm format`                                               | Prettier su tutto il repo                                             |
-| `pnpm db:migrate` · `pnpm db:seed`                          | Migrazioni e dati iniziali (oggi nessuno: i tipi di pasto sono fissi) |
-| `pnpm --filter @calories-diary/api migration:create <nome>` | Nuova migrazione dalle differenze tra entità e schema                 |
-| `pnpm --filter @calories-diary/api migration:down`          | Annulla l'ultima migrazione                                           |
+| Script                                                     | Cosa fa                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| `bun dev`                                                  | API (tsx watch), web (Nuxt) e `shared` in watch, con Turborepo        |
+| `bun dev:https`                                            | Come `bun dev`, con il web in HTTPS (serve per la fotocamera)         |
+| `bun dev:stop`                                             | Chiude i processi di sviluppo rimasti appesi                          |
+| `bun run build`                                            | Build di tutti i pacchetti (web: sito statico in `.output/public`)    |
+| `bun typecheck` · `bun lint` · `bun run test`              | Controlli; i test dell'API richiedono `docker compose up -d`          |
+| `bun format`                                               | Prettier su tutto il repo                                             |
+| `bun db:migrate` · `bun db:seed`                           | Migrazioni e dati iniziali (oggi nessuno: i tipi di pasto sono fissi) |
+| `bun --filter @calories-diary/api migration:create <nome>` | Nuova migrazione dalle differenze tra entità e schema                 |
+| `bun --filter @calories-diary/api migration:down`          | Annulla l'ultima migrazione                                           |
 
 ## Struttura
 

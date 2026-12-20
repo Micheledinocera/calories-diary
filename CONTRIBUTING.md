@@ -44,10 +44,10 @@ Esempi: `feat(api): aggiungi modulo alimenti`, `fix(web): gestisci kcal mancanti
 Da lanciare dalla root prima di ogni PR (`/close` li esegue in quest'ordine, prima del merge). Gli script nascono con lo scaffolding (feature `first-develop`); i test dell'API richiedono `docker compose up -d`.
 
 ```bash
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
+bun run typecheck
+bun run lint
+bun run test
+bun run build
 ```
 
 ## Pull request
@@ -72,7 +72,7 @@ La skill `/release` esegue tutta la procedura, con i controlli prima (migrazioni
 1. Da `develop` aggiornato: `git flow release start <versione>` (es. `0.1.0`, senza `v`).
 2. Sul ramo `release/<versione>`, allinea le versioni e committa:
    ```bash
-   pnpm -r exec npm pkg set version=<versione>
+   npm pkg set version=<versione> --workspaces
    git commit -am "chore: versione <versione>"
    ```
 3. `git flow release finish <versione>`: merge normale su `main`, tag `v<versione>`, ritorno su `develop`.

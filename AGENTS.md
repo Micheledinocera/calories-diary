@@ -1,7 +1,7 @@
 # Calories Diary — istruzioni per gli agenti
 
 PWA personale (singolo utente) per il tracciamento giornaliero di calorie e macronutrienti.
-Monorepo pnpm: `apps/api` (Express + MikroORM + PostgreSQL + Redis), `apps/web` (Nuxt PWA), `packages/shared` (tipi e schemi zod).
+Monorepo bun: `apps/api` (Express + MikroORM + PostgreSQL + Redis), `apps/web` (Nuxt PWA), `packages/shared` (tipi e schemi zod).
 
 ## Principi del progetto
 

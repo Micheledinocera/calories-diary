@@ -7,7 +7,7 @@ import { Voce } from "../../modules/diario/voce.entity.js";
 import { chiaveUsername, Utente } from "../../modules/utenti/utente.entity.js";
 
 /**
- * Fake data for usability tests (`pnpm db:seed:demo <username>`): foods with portions and about five
+ * Fake data for usability tests (`bun db:seed:demo <username>`): foods with portions and about five
  * weeks of diary for an existing user, with days within the need, with a macro over its target
  * and over the need. Never in production, and only for a user without a diary: it must not mix
  * with real data. Its foods join the shared pool.
@@ -262,7 +262,7 @@ export async function seedDemo(
   username: string,
 ): Promise<{ alimenti: number; giorni: number }> {
   const utente = await em.findOne(Utente, { chiaveUsername: chiaveUsername(username) });
-  if (!utente) throw new ErroreDemo(`Utente ${username} non trovato: crealo con pnpm utente:crea`);
+  if (!utente) throw new ErroreDemo(`Utente ${username} non trovato: crealo con bun utente:crea`);
   if (await em.count(Pasto, { utente })) {
     throw new ErroreDemo(`${username} ha già un diario: il seed demo serve per un utente nuovo`);
   }

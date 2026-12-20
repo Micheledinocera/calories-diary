@@ -2,7 +2,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 
 /**
- * Reads a password without echoing it. Without a TTY (e.g. `echo pw | pnpm utente:crea ...`)
+ * Reads a password without echoing it. Without a TTY (e.g. `echo pw | bun utente:crea ...`)
  * it reads the first line of stdin.
  */
 export async function chiediPassword(domanda: string): Promise<string> {
