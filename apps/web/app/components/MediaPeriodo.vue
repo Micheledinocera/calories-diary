@@ -35,7 +35,7 @@ const oltre = computed(
           class="ml-1 text-sm font-medium"
           :class="oltre ? 'text-oltre' : 'text-ok'"
         >
-          ({{ scartoFabbisogno(media.media, fabbisogno) }})
+          ({{ scartoConPercentuale(media.media, fabbisogno) }})
         </span>
       </p>
       <p class="text-xs text-muted">

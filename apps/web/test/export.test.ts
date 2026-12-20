@@ -79,7 +79,7 @@ describe("markdownDiario", () => {
       obiettivi,
     );
     expect(md).toContain(
-      "**Media giornaliera**: 2050 kcal su 2000 (50 in più) · 2 giorni registrati su 3",
+      "**Media giornaliera**: 2050 kcal su 2000 (50 in più · +3%) · 2 giorni registrati su 3",
     );
   });
 

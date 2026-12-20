@@ -5,6 +5,7 @@ import {
   mediaKcal,
   nomiPasti,
   ripartizioneGiorno,
+  scartoConPercentuale,
   scartoFabbisogno,
 } from "./diario";
 
@@ -29,11 +30,21 @@ const intestazione = [
 
 const celleValori = (v: Valori) => [kcal(v.kcal), ...macro.map((m) => grammi(v[m.chiave]))];
 
-/** kcal against the daily need, e.g. "1850 kcal su 2000 (150 in meno)". */
-function confrontoKcal(valore: number, fabbisogno: number | null): string {
+/**
+ * kcal against the daily need, e.g. "1850 kcal su 2000 (150 in meno)"; with `percentuale`, the
+ * gap also as a share of the need, as for the average: "(150 in meno · −8%)".
+ */
+function confrontoKcal(
+  valore: number,
+  fabbisogno: number | null,
+  { percentuale = false } = {},
+): string {
   const base = `${kcal(valore)} kcal`;
   if (!fabbisogno) return base;
-  return `${base} su ${kcal(fabbisogno)} (${scartoFabbisogno(valore, fabbisogno)})`;
+  const scarto = percentuale
+    ? scartoConPercentuale(valore, fabbisogno)
+    : scartoFabbisogno(valore, fabbisogno);
+  return `${base} su ${kcal(fabbisogno)} (${scarto})`;
 }
 
 /**
@@ -43,7 +54,7 @@ function confrontoKcal(valore: number, fabbisogno: number | null): string {
 function rigaMedia(giornate: Giornata[], fabbisogno: number | null): string | null {
   const media = mediaKcal(giornate.map((g) => g.totali));
   if (!fabbisogno || giornate.length < 2 || !media) return null;
-  return `**Media giornaliera**: ${confrontoKcal(media.media, fabbisogno)} · ${media.giorni} ${media.giorni === 1 ? "giorno registrato" : "giorni registrati"} su ${giornate.length}`;
+  return `**Media giornaliera**: ${confrontoKcal(media.media, fabbisogno, { percentuale: true })} · ${media.giorni} ${media.giorni === 1 ? "giorno registrato" : "giorni registrati"} su ${giornate.length}`;
 }
 
 /** Grams and share of kcal of each macro against the target split. */
