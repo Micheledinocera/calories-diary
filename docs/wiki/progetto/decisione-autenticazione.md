@@ -31,7 +31,7 @@ Dettagli di implementazione: [Autenticazione e utenti](../tecnico/api/auth.md) (
 
 - L'API è esposta pubblicamente e contiene dati personali: va protetta.
 - L'app potrebbe essere usata anche da qualche amico: prevedere più utenti subito costa poco, aggiungerli dopo vorrebbe dire migrare ogni tabella.
-- Il front-end (Vercel) e l'API (Render) sono su domini diversi: i cookie sarebbero cross-site, un header `Authorization` evita il problema.
+- Il front-end (Vercel) e l'API (Supabase) sono su domini diversi: i cookie sarebbero cross-site, un header `Authorization` evita il problema.
 - Con pochi utenti noti la registrazione aperta servirebbe solo agli sconosciuti: basta un admin.
 - Una settimana con rinnovo scorrevole: chi usa l'app almeno una volta a settimana non rifà mai il login, e resta comunque un margine ampio per l'uso offline.
 - Diario per utente: ogni pasto ha un solo proprietario. Gli alimenti sono condivisi perché gli utenti mangiano spesso le stesse cose e inserirli una volta sola basta a tutti. I tipi di pasto non si configurano nell'MVP, quindi non serve una tabella.

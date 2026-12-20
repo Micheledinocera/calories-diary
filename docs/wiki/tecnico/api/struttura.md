@@ -2,6 +2,8 @@
 tipo: info
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/supabase-migration/2026-12-20-decisioni.md
+  - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
   - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
   - raw/compiled/supabase-prototype/2026-12-20-via-redis.md
   - raw/compiled/supabase-prototype/2026-12-20-prototipo-edge-function.md
@@ -16,7 +18,7 @@ fonti:
 
 # Struttura dell'API
 
-`apps/api`: Express 5 + MikroORM 7, ESM, TypeScript compilato con `tsc` in `dist/`. Gira in Node (sviluppo, test, immagine Docker) e, come prototipo, in una [Edge Function di Supabase](#edge-function-di-supabase).
+`apps/api`: Express 5 + MikroORM 7, ESM, TypeScript compilato con `tsc` in `dist/`. Gira in Node in sviluppo e nei test, e in produzione in una [Edge Function di Supabase](#edge-function-di-supabase).
 
 ## Cartelle
 
@@ -74,19 +76,15 @@ Ogni errore è un JSON `{ errore: { codice, messaggio, dettagli? } }` (schema `e
 
 ## Health check
 
-`GET /health` risponde `{ stato, db, versione }`: 200 se il DB risponde, 503 altrimenti. Il DB si verifica con `select 1`, perché MikroORM 7 si connette in modo lazy. `versione` è `APP_VERSION` (sha git passato all'immagine Docker, `dev` in locale). È usato dall'HEALTHCHECK Docker, dall'health check di Render e dallo smoke test del [deploy](../../progetto/deploy.md).
+`GET /health` risponde `{ stato, db, versione }`: 200 se il DB risponde, 503 altrimenti. Il DB si verifica con `select 1`, perché MikroORM 7 si connette in modo lazy. `versione` è `APP_VERSION` (sha git, impostato come secret della funzione dal deploy; `dev` in locale). È usato dallo smoke test del [deploy](../../progetto/deploy.md).
 
 ## Variabili d'ambiente
 
-Documentate in `apps/api/.env.example`: `NODE_ENV`, `PORT`, `DATABASE_URL` (Neon pooled), `DATABASE_URL_DIRECT` (Neon diretta, solo migrazioni), `CORS_ORIGINS`, `LOG_LEVEL`, `JWT_SECRET` (chiave dei token, almeno 32 caratteri), `APP_VERSION`, `OFF_BASE_URL` (Open Food Facts, default produzione), `OFF_CONTATTO` (email nello User-Agent di OFF, obbligatoria).
-
-## Immagine Docker
-
-`apps/api/Dockerfile`, build dalla root del monorepo: installazione e build con `oven/bun` (`bun install --frozen-lockfile --filter "@calories-diary/api"`), poi un secondo install con `--production`; il runtime su `node:24-slim` riceve la stessa struttura del repo (`/app/apps/api`, `/app/packages/shared`, `node_modules` della root), perché i `node_modules` isolati di bun puntano ai pacchetti con percorsi relativi. `.dockerignore` lascia passare `apps/web/package.json`: bun vuole i manifest di tutti i workspace del lockfile. Utente `node`, HEALTHCHECK su `/health`, cartella di lavoro `/app/apps/api`, `CMD node dist/src/server.js`.
+Documentate in `apps/api/.env.example`: `NODE_ENV`, `PORT`, `DATABASE_URL` (Transaction pooler di Supabase), `DATABASE_URL_DIRECT` (Session pooler, solo migrazioni), `CORS_ORIGINS`, `LOG_LEVEL`, `JWT_SECRET` (chiave dei token, almeno 32 caratteri), `APP_VERSION`, `OFF_BASE_URL` (Open Food Facts, default produzione), `OFF_CONTATTO` (email nello User-Agent di OFF, obbligatoria).
 
 ## Edge Function di Supabase
 
-Prototipo dello [spostamento su Supabase](../../progetto/decisione-supabase.md): tutta l'API in una sola funzione, `api`.
+Con lo [spostamento su Supabase](../../progetto/decisione-supabase.md), tutta l'API sta in una sola funzione, `api`.
 
 - `supabase/` (CLI 3, config in `supabase/config.jsonc`): funzione `api` con `verify_jwt: false`, perché l'autenticazione è la nostra.
 - `src/edge.ts`: la stessa app di `creaApp`, montata sotto `/api`, perché Supabase passa i percorsi con il nome della funzione davanti. URL pubblico `https://<ref>.supabase.co/functions/v1/api/...`.
@@ -95,6 +93,6 @@ Prototipo dello [spostamento su Supabase](../../progetto/decisione-supabase.md):
   - `process.env` diventa una copia scrivibile prima di `MikroORM.init`: il runtime rifiuta le scritture sull'ambiente e MikroORM scrive `MIKRO_ORM_COLORS`. Dipende da un dettaglio interno di MikroORM;
   - pino scrive con `console.log`: il runtime raccoglie solo l'output di `console`.
 - `Buffer` non è globale nel runtime: chi lo usa lo importa da `node:buffer` (oggi `lib/password.ts`).
-- Secret della funzione in `supabase/functions/.env` (non versionato; modello `.env.example`), caricati con `bunx supabase secrets set --env-file`. `DATABASE_URL` è la stringa del **Transaction pooler** con `sslmode=no-verify`.
-- Deploy: `bun edge:bundle`, poi `bunx supabase functions deploy api --use-api` (bundle lato server, senza Docker). Log: `bunx supabase logs --service functions`.
-- In locale il bundle si prova con Deno (`deno run -A --config deno.json index.ts` nella cartella della funzione), ma alcuni limiti del runtime di Supabase (ambiente in sola lettura, `Buffer`) si vedono solo dopo il deploy.
+- Secret della funzione in `supabase/functions/.env` (non versionato; modello `.env.example`), caricati con `bunx supabase secrets set --env-file`. `DATABASE_URL` è la stringa del **Transaction pooler** con `sslmode=verify-full`.
+- Deploy: dal workflow `Deploy API` su `main` ([Deploy](../../progetto/deploy.md#pipeline-dellapi)). A mano: `bun edge:bundle`, poi `bunx supabase functions deploy api --use-api --remote=<ref>`, con il bundle fatto lato server e senza Docker. La CLI di Supabase chiede conferma prima di cambiare il progetto (`--yes`). Log: `bunx supabase logs --service functions`.
+- In locale il bundle si prova con Deno (`deno run -A --config deno.json index.ts` nella cartella della funzione, anche dall'immagine `denoland/deno` con `--env-file supabase/functions/.env`), ma alcuni limiti del runtime di Supabase (ambiente in sola lettura, `Buffer`) si vedono solo dopo il deploy.
