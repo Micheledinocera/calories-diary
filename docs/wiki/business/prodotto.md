@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-12-20
+aggiornato: 2026-12-21
 fonti:
+  - raw/compiled/study-avg-calc/2026-12-21-decisioni-stima.md
   - raw/compiled/compare-meals/2026-12-20-obiettivo.md
   - raw/compiled/compare-meals/2026-12-20-implementazione.md
   - raw/compiled/sort-options/2026-12-20-obiettivo.md
@@ -86,7 +87,7 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
   - **giallo** (macro oltre l'obiettivo): kcal ≤ fabbisogno, ma almeno un macro oltre il suo obiettivo;
   - **rosso** (oltre il fabbisogno): kcal > fabbisogno.
   Senza fabbisogno impostato non c'è stato.
-- **Fabbisogno stimato** (in `suggested-kcal`): l'app stima il fabbisogno reale dalle pesate e dal diario, con il bilancio energetico: **media delle kcal dei giorni registrati − tendenza del peso × 7.700 kcal/kg**, arrotondata a 50.
+- **Fabbisogno stimato** (in `suggested-kcal`): l'app stima il fabbisogno reale dalle pesate e dal diario, con il bilancio energetico: **media delle kcal dei giorni registrati − tendenza del peso × 7.700 kcal/kg**, arrotondata a 50. Un nuovo calcolo (media mobile, intervallo, soglie più severe) è deciso ma non ancora implementato: [Nuovo calcolo del fabbisogno stimato](./decisione-fabbisogno-stimato.md).
   - **Periodo**: finisce all'**ultima pesata** e parte dalla **prima pesata entro i 3 mesi** precedenti, quindi non supera mai i 3 mesi. Pesate e media coprono gli stessi giorni.
   - **Media**: solo i giorni con alimenti registrati, come per la media di un periodo; un giorno non salvato la abbasserebbe e falserebbe la stima. Un giorno registrato a metà non si distingue: si accetta, è raro.
   - **Tendenza del peso**: retta di regressione su **tutte le pesate** del periodo, non la differenza tra due pesate: il peso oscilla di 1–2 kg da un giorno all'altro (acqua) e su intervalli brevi l'errore sarebbe enorme.
