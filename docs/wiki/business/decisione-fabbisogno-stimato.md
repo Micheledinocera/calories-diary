@@ -7,38 +7,38 @@ fonti:
   - raw/compiled/study-avg-calc/2026-12-21-analisi-media-e-stima.md
   - raw/compiled/study-avg-calc/2026-12-21-decisioni-stima.md
   - raw/compiled/study-avg-calc/2026-12-21-soglie-confermate.md
+  - raw/compiled/estimated-need-rework/2026-12-21-obiettivo.md
+  - raw/compiled/estimated-need-rework/2026-12-21-media-mobile.md
+  - raw/compiled/estimated-need-rework/2026-12-21-decisioni-calcolo.md
+  - raw/compiled/estimated-need-rework/2026-12-21-implementazione.md
 ---
 
-# Nuovo calcolo del fabbisogno stimato
+# Calcolo del fabbisogno stimato
 
-Revisione del [fabbisogno stimato](./prodotto.md#requisiti-funzionali-dellmvp), decisa e **non ancora implementata**: finché una feature non la realizza, vale il calcolo descritto in [Prodotto](./prodotto.md#requisiti-funzionali-dellmvp) e in [Obiettivi](../tecnico/api/obiettivi.md#fabbisogno-stimato). La [media di un periodo](./prodotto.md) resta com'è: conta solo i giorni registrati e dice su quanti si basa.
+Come si calcola il [fabbisogno stimato](./prodotto.md#requisiti-funzionali-dellmvp) e perché. Le regole che valgono sono in [Prodotto](./prodotto.md#requisiti-funzionali-dellmvp), il codice in [Obiettivi](../tecnico/api/obiettivi.md#fabbisogno-stimato). La [media di un periodo](./prodotto.md) resta com'è: conta solo i giorni registrati e dice su quanti si basa.
 
-## Perché
+## Perché il calcolo è cambiato
 
-Il metodo di oggi (bilancio energetico: media delle kcal − tendenza del peso × 7.700) è quello giusto, e corregge da solo chi sottostima sempre le porzioni. I limiti sono altrove:
+Il primo calcolo (media delle kcal − pendenza della retta del peso × 7.700, arrotondato a 50, con 3 pesate e 14 giorni registrati) usava il metodo giusto, il bilancio energetico, che corregge da solo chi sottostima sempre le porzioni. I limiti erano altrove:
 
-- **Soglie troppo basse rispetto al rumore del peso**, che oscilla di 0,5–1 kg al giorno. Con 3 pesate in 14 giorni l'errore della pendenza vale circa ± 550 kcal; con pesate settimanali per 8 settimane circa ± 110; con una pesata al giorno per 3 mesi circa ± 20. Mostrata arrotondata a 50, la stima sembra più precisa di quanto sia.
-- **Una retta su 3 mesi** reagisce lentamente ai cambiamenti (passaggio dal mantenimento alla dieta, peso più basso) e mescola fasi diverse.
-- **Il peso di un giorno riflette le kcal del giorno prima** (ci si pesa al mattino), ma oggi si contano le kcal fino al giorno dell'ultima pesata compreso.
-- Limiti accettati: 7.700 kcal/kg vale per il grasso, quindi nelle prime settimane di una dieta (acqua e glicogeno) la stima esce più alta; i giorni non registrati si assumono "nella media", e se sono quelli in cui si mangia di più la stima esce più bassa. La copertura minima limita il secondo effetto.
+- **Soglie troppo basse rispetto al rumore del peso**, che oscilla di 0,5–1 kg da una pesata all'altra: con 3 pesate in 14 giorni l'errore valeva circa ± 550 kcal, e il valore arrotondato a 50 sembrava più preciso di quanto fosse.
+- **Una retta su 3 mesi** reagiva lentamente ai cambiamenti e mescolava fasi diverse (mantenimento, poi dieta).
+- **Il peso di un giorno riflette le kcal del giorno prima** (ci si pesa al mattino), ma si contavano le kcal fino al giorno dell'ultima pesata compreso.
 
-## Regole decise
+## Scelte
 
-- **Media mobile esponenziale** al posto della retta dei minimi quadrati: tendenza del peso giorno per giorno, con più peso ai giorni recenti; la variazione di peso è la differenza tra le tendenze agli estremi del periodo.
-- **Peso "del giorno prima"**: tra la pesata del giorno _p_ e quella del giorno _u_ contano le kcal dei giorni da _p_ a _u − 1_.
-- **Intervallo**: la stima si mostra come intervallo (es. "1.620–1.780 kcal"), non come valore secco.
-- **Arrotondamento a 10 kcal**, non più a 50.
-- **Soglie**: almeno **28 giorni** tra la prima e l'ultima pesata, e almeno il **70%** dei giorni che contano per le kcal con alimenti registrati.
-- **Periodo**: resta di **3 mesi** al massimo, a ritroso dall'ultima pesata. Con la media mobile è il massimo dei dati considerati, non il peso di ogni giorno. I 28 giorni minimi servono anche a far assestare la media mobile.
+- **Il peso si segna di solito una volta a settimana**, le kcal ogni giorno. Una media mobile giornaliera del peso, pensata per chi si pesa ogni giorno, è stata scartata: avrebbe dovuto inventare i giorni in mezzo.
+- **Bilancio cumulativo**: ogni pesata si confronta con le kcal mangiate dalla prima pesata al giorno prima di quella. Tra due pesate settimanali è la variazione di peso contro le kcal della settimana passata, come voleva l'utente. Si cerca il fabbisogno che spiega meglio tutte le pesate insieme. Con kcal costanti dà lo stesso risultato del calcolo precedente; con kcal che cambiano, le variazioni di peso spiegate dalle kcal non contano come rumore.
+- **Pesate recenti contano di più, ma poco** (si dimezzano ogni 60 giorni): il periodo non è lungo e l'utente non voleva far pesare troppo le ultime misure.
+- **Periodo massimo di 4 mesi**, non 3: serve per arrivare a ± 50 kcal con pesate settimanali. Non 6: il fabbisogno cambia con il peso, la stima sarebbe riferita a un periodo troppo vecchio.
+- **Intervallo invece di un valore secco**, all'80%: il valore vero cade dentro circa 4 volte su 5. Più largo sarebbe inutile, più stretto spesso sbagliato.
+- **Si mostra appena ha senso**: quando l'intervallo è al massimo ± 100 kcal, non dopo un numero fisso di giorni (il minimo di 28 giorni deciso nello studio è stato tolto). L'utente punta a ± 50, che arriva da solo con il tempo; ± 300 (es. 1.650–1.950 su 1.800) sarebbe inutile, perché tra il minimo e il massimo si passa dal dimagrire all'ingrassare.
+- **Oscillazione minima di 0,5 kg** anche quando i dati sembrano più regolari: poche pesate che cadono per caso in linea darebbero un intervallo strettissimo ma falso.
+- **Pesate anomale** (es. dopo una cena salata) contano meno.
+- **Arrotondamento a 10**, non più a 50.
 
-## Proposte da confermare nell'implementazione
+## Limiti accettati
 
-- Tendenza `T(d) = T(d−1) + α · (peso(d) − T(d−1))` con α ≈ 0,1; nei giorni senza pesata il peso si interpola tra le pesate vicine; kcal con la stessa pesatura esponenziale.
-- Intervallo dalla deviazione standard dei pesi attorno alla tendenza (incertezza della variazione di peso × 7.700) più l'incertezza della media delle kcal, a una confidenza di circa l'80%.
-- Il pulsante **Imposta** salva il centro dell'intervallo.
-
-## Domande aperte
-
-- Valore di α, e se usare lo stesso fattore per le kcal.
-- Confidenza dell'intervallo, e se nasconderlo quando è molto largo (es. oltre ± 300 kcal) o mostrarlo sempre.
-- Cosa salva **Imposta** (proposta: il centro dell'intervallo).
+- Il ± tiene conto solo delle oscillazioni del peso, non degli errori di modello: 7.700 kcal/kg vale per il grasso (a inizio dieta si perdono acqua e glicogeno e la stima esce più alta) e i giorni non registrati valgono la media della loro settimana (se sono quelli in cui si mangia di più, la stima esce più bassa).
+- Con pesate quotidiane molto ballerine e appena sopra la soglia, la stima compare di rado e l'intervallo copre meno dell'80% (circa 69% in simulazione). Una correzione provata non cambiava quasi nulla.
+- Una pesata molto anomala sposta ancora la stima di qualche decina di kcal.
