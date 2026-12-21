@@ -2,15 +2,18 @@
 import type { Obiettivi } from "@calories-diary/shared";
 
 /**
- * The need estimated by the API from weights and diary, as an interval with its middle, the period
- * it comes from and a button to set the middle as the need: under the calendar and in "Obiettivi".
- * Discreet: without enough data, or with a too wide interval, it shows nothing. Saving updates the shared "obiettivi" data, so the page around it updates too.
+ * The need estimated by the API from weights and diary, with its margin coloured by how reliable it
+ * is (affidabilitaStima), the period it comes from and a button to set it as the need: under the
+ * calendar and in "Obiettivi". Discreet: without enough data it shows nothing. Saving updates the
+ * shared "obiettivi" data, so the page around it updates too.
  */
 const diario = useDiario();
 const toast = useToast();
 
 const { data: stima } = useAsyncData("stima-fabbisogno", () => diario.stimaFabbisogno());
 const { data: obiettivi } = useNuxtData<Obiettivi>("obiettivi");
+
+const affidabilita = computed(() => stima.value && affidabilitaStima(stima.value.margine));
 
 const giaImpostato = computed(
   () => !!stima.value && obiettivi.value?.fabbisogno === stima.value.kcal,
@@ -41,12 +44,19 @@ async function imposta() {
       <p class="text-sm">
         <span class="text-muted">Fabbisogno stimato </span>
         <span class="font-semibold text-highlighted tabular-nums">
-          {{ formattaValore(stima.minimo) }}–{{ formattaValore(stima.massimo) }} kcal
+          {{ formattaValore(stima.kcal) }} kcal
+        </span>
+        <span
+          v-if="affidabilita"
+          class="text-xs font-medium tabular-nums"
+          :class="affidabilita.classe"
+        >
+          ± {{ formattaValore(stima.margine) }} · {{ affidabilita.etichetta }}
         </span>
       </p>
       <p class="text-xs text-muted">
-        Circa {{ formattaValore(stima.kcal) }} kcal, stimato {{ periodoStima(stima.da, stima.a) }},
-        su {{ stima.giorniRegistrati }} giorni registrati e {{ stima.pesate }} pesate.
+        Stimato {{ periodoStima(stima.da, stima.a) }}, su {{ stima.giorniRegistrati }} giorni
+        registrati e {{ stima.pesate }} pesate.
       </p>
     </div>
     <UBadge

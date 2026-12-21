@@ -1,6 +1,7 @@
 import type { Pasto } from "@calories-diary/shared";
 import { describe, expect, it } from "vitest";
 import {
+  affidabilitaStima,
   anelloMacro,
   mediaKcal,
   nuovoOrdine,
@@ -195,5 +196,14 @@ describe("periodoStima", () => {
     expect(periodoStima("2026-09-02", "2026-11-30")).toBe("tra il 2 set e il 30 nov");
     expect(periodoStima("2026-09-08", "2026-12-11")).toBe("tra l'8 set e l'11 dic");
     expect(periodoStima("2026-09-18", "2026-12-01")).toBe("tra il 18 set e il 1 dic");
+  });
+});
+
+describe("affidabilitaStima", () => {
+  it("è verde sotto ± 100, gialla fino a ± 150, rossa sopra", () => {
+    expect(affidabilitaStima(90).classe).toBe("text-success");
+    expect(affidabilitaStima(100).classe).toBe("text-warning");
+    expect(affidabilitaStima(150).classe).toBe("text-warning");
+    expect(affidabilitaStima(160)).toEqual({ etichetta: "poco affidabile", classe: "text-error" });
   });
 });

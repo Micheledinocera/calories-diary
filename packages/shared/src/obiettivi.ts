@@ -29,16 +29,15 @@ export const obiettiviSchema = z.object({
 export type Obiettivi = z.infer<typeof obiettiviSchema>;
 
 /**
- * The kcal need estimated from weights and diary (response of `GET /obiettivi/stima`): an interval
- * (`minimo`–`massimo`, about 80% confidence) and its middle (`kcal`, the value "Imposta" saves),
- * from the first to the last weight of the window, with how many recorded days and weights it is
- * based on. `null` when there are not enough data or the interval is too wide.
+ * The kcal need estimated from weights and diary (response of `GET /obiettivi/stima`): the value
+ * ("Imposta" saves it) and its margin (± kcal, about 80% confidence: how much to trust it), from
+ * the first to the last weight of the window, with how many recorded days and weights it is based
+ * on. `null` when there are not enough data.
  */
 export const stimaFabbisognoSchema = z
   .object({
     kcal: z.int(),
-    minimo: z.int(),
-    massimo: z.int(),
+    margine: z.int(),
     da: z.iso.date(),
     a: z.iso.date(),
     giorniRegistrati: z.int(),

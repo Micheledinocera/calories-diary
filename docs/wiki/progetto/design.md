@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-11-04
+aggiornato: 2026-12-21
 fonti:
+  - raw/compiled/estimated-need-balance/2026-12-21-decisioni.md
   - raw/compiled/other-fixes/2026-11-04-obiettivo.md
   - raw/compiled/other-fixes/2026-11-04-implementazione.md
   - raw/compiled/meals/2026-10-30-pasti-preferiti.md
@@ -29,7 +30,7 @@ Interfaccia pulita e silenziosa, ispirata a Yazio ma con meno decorazione: card 
 
 ## Regole principali
 
-- **Un colore, un significato.** Il blu (primario, sky) vuol dire "puoi toccare qui": pulsanti, link, tab attiva, oggi nel calendario. Verde, giallo e rosso dicono solo com'è andata la giornata (regola in [Prodotto](../business/prodotto.md)). Il primario era verde: è diventato blu perché si confondeva con il verde di stato. Lo stato intermedio era arancione: è diventato giallo perché nel calendario si confondeva con il rosso.
+- **Un colore, un significato.** Il blu (primario, sky) vuol dire "puoi toccare qui": pulsanti, link, tab attiva, oggi nel calendario. Verde, giallo e rosso dicono com'è andata la giornata (regola in [Prodotto](../business/prodotto.md)); l'unica eccezione è il margine del fabbisogno stimato, dove dicono quanto è affidabile la stima (affidabile / abbastanza / poco), sempre con la parola accanto, perché sta vicino al fabbisogno e un rosso da solo si leggerebbe come "oltre il fabbisogno" (vedi [Calcolo del fabbisogno stimato](../business/decisione-fabbisogno-stimato.md)). Il primario era verde: è diventato blu perché si confondeva con il verde di stato. Lo stato intermedio era arancione: è diventato giallo perché nel calendario si confondeva con il rosso.
 - **Lo stato si legge anche senza colore**: c'è sempre una parola o un'icona accanto.
 - **Macro in tinte fredde**: carboidrati ciano, proteine viola, grassi rosa, sempre in quest'ordine, così non sembrano mai uno stato.
 - **Anello dei macro**: la lunghezza colorata è la quota di fabbisogno già mangiata, divisa in spicchi per kcal di ciascun macro. Oltre il fabbisogno l'anello è pieno e un giro esterno sottile rosso mostra l'eccesso.

@@ -5,6 +5,8 @@ fonti:
   - raw/compiled/study-avg-calc/2026-12-21-decisioni-stima.md
   - raw/compiled/estimated-need-rework/2026-12-21-decisioni-calcolo.md
   - raw/compiled/estimated-need-rework/2026-12-21-implementazione.md
+  - raw/compiled/estimated-need-balance/2026-12-21-obiettivo.md
+  - raw/compiled/estimated-need-balance/2026-12-21-decisioni.md
   - raw/compiled/compare-meals/2026-12-20-obiettivo.md
   - raw/compiled/compare-meals/2026-12-20-implementazione.md
   - raw/compiled/sort-options/2026-12-20-obiettivo.md
@@ -89,11 +91,12 @@ Applicazione **personale** per tracciare ogni giorno calorie e macronutrienti. �
   - **giallo** (macro oltre l'obiettivo): kcal ≤ fabbisogno, ma almeno un macro oltre il suo obiettivo;
   - **rosso** (oltre il fabbisogno): kcal > fabbisogno.
   Senza fabbisogno impostato non c'è stato.
-- **Fabbisogno stimato** (in `suggested-kcal`, rivisto in `estimated-need-rework`): l'app stima il fabbisogno reale dalle pesate e dal diario, con il **bilancio energetico cumulativo**: ogni pesata si confronta con le kcal mangiate dalla prima pesata **fino al giorno prima** (ci si pesa al mattino), a 7.700 kcal/kg, e si cerca il fabbisogno che spiega meglio tutte le pesate. Si mostra come **intervallo** all'80%, arrotondato a 10. Perché: [Calcolo del fabbisogno stimato](./decisione-fabbisogno-stimato.md).
-  - **Periodo**: finisce all'**ultima pesata** e parte dalla **prima pesata entro i 4 mesi** precedenti. Le pesate recenti contano di più: una di 60 giorni prima dell'ultima conta la metà. Una pesata lontana dalle altre conta meno.
+- **Fabbisogno stimato** (in `suggested-kcal`, rivisto in `estimated-need-rework` e `estimated-need-balance`): l'app stima il fabbisogno reale dalle pesate e dal diario, con il **bilancio energetico cumulativo**: ogni pesata si confronta con le kcal mangiate dalla prima pesata **fino al giorno prima** (ci si pesa al mattino), a 7.700 kcal/kg, e si cerca il fabbisogno che spiega meglio tutte le pesate. Arrotondato a 10, con il **margine** che dice quanto fidarsi. Perché: [Calcolo del fabbisogno stimato](./decisione-fabbisogno-stimato.md).
+  - **Periodo**: finisce all'**ultima pesata** e parte dalla **prima pesata entro i 3 mesi** precedenti. Le pesate contano tutte uguale, tranne una lontana dalle altre, che conta meno.
   - **Giorni non registrati**: valgono la media dei giorni registrati tra le stesse due pesate (la loro "settimana"), o di tutto il periodo se tra quelle due pesate non c'è nulla. Un giorno registrato a metà non si distingue: si accetta, è raro.
-  - **Quando compare**: quando l'intervallo è al massimo **± 100 kcal**, con almeno **4 pesate**, **14 giorni** tra la prima e l'ultima e il **70%** dei giorni (dalla prima pesata al giorno prima dell'ultima) registrato. Si assume un'oscillazione del peso di almeno 0,5 kg, quindi anche con pesate perfette servono circa 10 pesate settimanali (9 settimane) o 33 giorni di pesate quotidiane; poi l'intervallo si stringe da solo. Fuori dai limiti del fabbisogno (500–10.000 kcal) non compare nulla.
-  - **Dove**: sotto il calendario e nella schermata Obiettivi, discreto: "Fabbisogno stimato 1.950–2.060 kcal" e, in piccolo, "Circa 2.000 kcal, stimato tra il 2 mar e il 25 mag, su 84 giorni registrati e 13 pesate". Il pulsante **Imposta** salva il valore a metà come fabbisogno; se è già quello, "Impostato".
+  - **Soglia**: almeno **3 pesate**, **14 giorni** tra la prima e l'ultima e il **70%** dei giorni (dalla prima pesata al giorno prima dell'ultima) registrato; sotto, o fuori dai limiti del fabbisogno (500–10.000 kcal), non compare nulla.
+  - **Margine**: ± kcal a circa l'80% (il valore vero cade dentro 4 volte su 5), dalle oscillazioni delle pesate attorno alla retta, assumendo almeno 0,5 kg di oscillazione. Colore e parola: **verde** "affidabile" sotto ± 100, **giallo** "abbastanza affidabile" da ± 100 a ± 150, **rosso** "poco affidabile" sopra. Con pesate settimanali regolari: rosso all'inizio (± 1.050 con 3 pesate), giallo da circa 7 pesate, verde da circa 10, ± 60 a 3 mesi.
+  - **Dove**: sotto il calendario e nella schermata Obiettivi, discreto: "Fabbisogno stimato 2.000 kcal ± 60 · affidabile" e, in piccolo, "Stimato tra il 2 mar e il 25 mag, su 84 giorni registrati e 13 pesate". Il pulsante **Imposta** lo salva come fabbisogno; se è già quello, "Impostato".
 - **Pasto più pesante**: solo quando la giornata è oltre il fabbisogno, l'app segnala il pasto con più kcal (a parità, il primo della giornata), con la sua quota sul totale.
 
 **Storico** (in `diary`)

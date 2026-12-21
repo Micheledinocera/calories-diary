@@ -49,7 +49,7 @@ describe("calcolaStima", () => {
     });
   }
 
-  it("con il peso fermo è la media delle kcal, con l'intervallo, arrotondata a 10", () => {
+  it("con il peso fermo è la media delle kcal, con il margine, arrotondata a 10", () => {
     const pesi = lunedi.map((giorno) => ({ giorno, kg: 80 }));
     expect(
       calcolaStima(
@@ -58,8 +58,7 @@ describe("calcolaStima", () => {
       ),
     ).toEqual({
       kcal: 2000,
-      minimo: 1950,
-      massimo: 2060,
+      margine: 60,
       da: "2026-03-02",
       a: "2026-05-25",
       giorniRegistrati: 84,
@@ -128,38 +127,34 @@ describe("calcolaStima", () => {
     ).toBeNull();
   });
 
-  it("con un intervallo oltre ± 100 kcal non stima", () => {
+  it("stima da subito, con un margine che si stringe con le pesate", () => {
     const pesi = lunedi.map((giorno) => ({ giorno, kg: 80 }));
-    // Anche con pesate perfette si assume un'oscillazione di 0,5 kg: 9 pesate settimanali non
-    // bastano, 10 sì.
-    expect(
+    const margine = (n: number) =>
       calcolaStima(
-        pesi.slice(0, 9),
+        pesi.slice(0, n),
         kcal(() => 2000),
-      ),
-    ).toBeNull();
-    expect(
-      calcolaStima(
-        pesi.slice(0, 10),
-        kcal(() => 2000),
-      ),
-    ).not.toBeNull();
-    // Pesate che oscillano di 1 kg allargano l'intervallo.
+      )?.margine;
+    // Anche con pesate perfette si assume un'oscillazione di 0,5 kg.
+    expect(margine(3)).toBe(1050);
+    expect(margine(7)).toBe(150);
+    expect(margine(10)).toBe(80);
+    expect(margine(13)).toBe(60);
+    // Pesate che oscillano di 1 kg allargano il margine.
     const ballerine = pesi.map((p, i) => ({ ...p, kg: i % 2 ? 81 : 79 }));
     expect(
       calcolaStima(
         ballerine,
         kcal(() => 2000),
-      ),
-    ).toBeNull();
+      )?.margine,
+    ).toBe(120);
   });
 
-  it("senza 4 pesate o 14 giorni non stima", () => {
+  it("senza 3 pesate o 14 giorni non stima", () => {
     const mangiato = kcal(() => 2000);
-    const fitte = periodo.slice(0, 14).map((giorno) => ({ giorno, kg: 80 }));
-    expect(calcolaStima(fitte, mangiato)).toBeNull();
-    const tre = lunedi.slice(0, 3).map((giorno) => ({ giorno, kg: 80 }));
-    expect(calcolaStima(tre, mangiato)).toBeNull();
+    const pesa = (...indici: number[]) => indici.map((i) => ({ giorno: periodo[i]!, kg: 80 }));
+    expect(calcolaStima(pesa(0, 7), mangiato)).toBeNull();
+    expect(calcolaStima(pesa(0, 6, 13), mangiato)).toBeNull();
+    expect(calcolaStima(pesa(0, 7, 14), mangiato)).not.toBeNull();
   });
 
   it("fuori dai limiti del fabbisogno non stima", () => {
@@ -208,7 +203,7 @@ describe("GET /obiettivi/stima", () => {
     await request(app).get("/obiettivi/stima").expect(401);
   });
 
-  it("stima dalle pesate degli ultimi 4 mesi e dai giorni registrati tra di esse", async () => {
+  it("stima dalle pesate degli ultimi 3 mesi e dai giorni registrati tra di esse", async () => {
     expect(await stima()).toBeNull();
 
     const alimento = (
@@ -221,9 +216,8 @@ describe("GET /obiettivi/stima", () => {
         })
         .expect(201)
     ).body.id as string;
-    // 500 g di pasta al giorno: 2000 kcal, per 35 giorni più quello dell'ultima pesata.
-    const periodo = giorni("2026-03-01", 36);
-    for (const giorno of periodo) {
+    // 500 g di pasta al giorno: 2000 kcal, per 14 giorni più quello dell'ultima pesata.
+    for (const giorno of giorni("2026-03-01", 15)) {
       await request(app)
         .post(`/diario/${giorno}/pasti`)
         .set(auth)
@@ -231,22 +225,22 @@ describe("GET /obiettivi/stima", () => {
         .expect(200);
     }
 
-    // Una pesata oltre i 4 mesi dall'ultima resta fuori dalla finestra.
+    // Una pesata oltre i 3 mesi dall'ultima resta fuori dalla finestra.
     await pesa("2025-11-01", 120);
-    // Una pesata al giorno: dopo 3 settimane l'intervallo è ancora troppo largo.
-    for (const giorno of periodo.slice(0, 22)) await pesa(giorno, 80);
+    await pesa("2026-03-01", 80);
+    await pesa("2026-03-08", 80);
     expect(await stima()).toBeNull();
 
-    for (const giorno of periodo.slice(22)) await pesa(giorno, 80);
+    await pesa("2026-03-15", 80);
     expect(await stima()).toEqual({
       kcal: 2000,
-      minimo: 1920,
-      massimo: 2080,
+      // Con 3 pesate il margine è molto largo: la stima è poco affidabile.
+      margine: 1050,
       da: "2026-03-01",
-      a: "2026-04-05",
+      a: "2026-03-15",
       // Le kcal del giorno dell'ultima pesata non contano ancora.
-      giorniRegistrati: 35,
-      pesate: 36,
+      giorniRegistrati: 14,
+      pesate: 3,
     });
   });
 });
