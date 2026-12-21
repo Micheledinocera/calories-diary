@@ -30,66 +30,147 @@ describe("mesiPrima", () => {
 });
 
 describe("calcolaStima", () => {
-  const mese = giorni("2026-03-01", 29);
-  const kcal = (valore: number, lista = mese) => new Map(lista.map((g) => [g, valore]));
+  // 12 settimane, dal 2 marzo: una pesata ogni lunedì, 13 in tutto.
+  const periodo = giorni("2026-03-02", 85);
+  const lunedi = periodo.filter((_, i) => i % 7 === 0);
+  const kcal = (valore: (i: number) => number) =>
+    new Map(periodo.map((g, i) => [g, valore(i)] as const));
 
-  it("con il peso fermo è la media delle kcal, arrotondata a 50", () => {
-    const pesi = ["2026-03-01", "2026-03-15", "2026-03-29"].map((giorno) => ({ giorno, kg: 80 }));
-    expect(calcolaStima(pesi, kcal(2010))).toEqual({
+  /** The weights of someone with need `fabbisogno` who eats `mangiato`: exact energy balance. */
+  function pesateCoerenti(fabbisogno: number, mangiato: Map<string, number>, pesate = lunedi) {
+    let kg = 80;
+    let ultimo = pesate[0]!;
+    return pesate.map((giorno) => {
+      for (const g of periodo.filter((p) => p >= ultimo && p < giorno)) {
+        kg += ((mangiato.get(g) ?? 0) - fabbisogno) / 7700;
+      }
+      ultimo = giorno;
+      return { giorno, kg };
+    });
+  }
+
+  it("con il peso fermo è la media delle kcal, con l'intervallo, arrotondata a 10", () => {
+    const pesi = lunedi.map((giorno) => ({ giorno, kg: 80 }));
+    expect(
+      calcolaStima(
+        pesi,
+        kcal(() => 2003),
+      ),
+    ).toEqual({
       kcal: 2000,
-      da: "2026-03-01",
-      a: "2026-03-29",
-      giorniRegistrati: 29,
-      pesate: 3,
+      minimo: 1950,
+      massimo: 2060,
+      da: "2026-03-02",
+      a: "2026-05-25",
+      giorniRegistrati: 84,
+      pesate: 13,
     });
   });
 
   it("calando di 1 kg in 28 giorni aggiunge 275 kcal al giorno", () => {
-    const pesi = [
-      { giorno: "2026-03-01", kg: 81 },
-      { giorno: "2026-03-15", kg: 80.5 },
-      { giorno: "2026-03-29", kg: 80 },
-    ];
-    // 1900 + 7700 / 28 = 2175 → 2200
-    expect(calcolaStima(pesi, kcal(1900))?.kcal).toBe(2200);
+    const pesi = lunedi.map((giorno, i) => ({ giorno, kg: 85 - (i * 7) / 28 }));
+    // 1900 + 7700 / 28 = 2175 → 2180
+    expect(
+      calcolaStima(
+        pesi,
+        kcal(() => 1900),
+      )?.kcal,
+    ).toBe(2180);
   });
 
-  it("segue la tendenza di tutte le pesate, non solo la prima e l'ultima", () => {
-    const pesi = [
-      { giorno: "2026-03-01", kg: 80 },
-      { giorno: "2026-03-08", kg: 82 }, // acqua
-      { giorno: "2026-03-15", kg: 80 },
-      { giorno: "2026-03-22", kg: 80 },
-      { giorno: "2026-03-29", kg: 80 },
-    ];
-    // Prima e ultima pesata uguali, ma la retta scende: la stima supera la media.
-    expect(calcolaStima(pesi, kcal(2000))!.kcal).toBeGreaterThan(2000);
+  it("lega ogni pesata alle kcal della settimana prima", () => {
+    // Una settimana a 2.600, una a 1.600: il peso sale e scende, ma il fabbisogno è sempre 2.100.
+    const mangiato = kcal((i) => (Math.floor(i / 7) % 2 ? 1600 : 2600));
+    const stima = calcolaStima(pesateCoerenti(2100, mangiato), mangiato);
+    expect(stima?.kcal).toBe(2100);
   });
 
-  it("conta solo i giorni registrati tra la prima e l'ultima pesata", () => {
-    const pesi = ["2026-03-01", "2026-03-15", "2026-03-29"].map((giorno) => ({ giorno, kg: 80 }));
-    const registrati = kcal(2000, mese.slice(0, 20));
-    for (const g of mese.slice(20)) registrati.set(g, 0);
-    registrati.set("2026-02-28", 5000);
-    registrati.set("2026-03-30", 5000);
-    expect(calcolaStima(pesi, registrati)).toMatchObject({ kcal: 2000, giorniRegistrati: 20 });
+  it("il peso di un giorno riflette le kcal fino al giorno prima", () => {
+    const mangiato = kcal(() => 2000);
+    const pesi = pesateCoerenti(2000, mangiato);
+    // Le kcal del giorno dell'ultima pesata non sono ancora nel peso: non contano.
+    mangiato.set(lunedi.at(-1)!, 9000);
+    expect(calcolaStima(pesi, mangiato)?.kcal).toBe(2000);
   });
 
-  it("senza 3 pesate o 14 giorni registrati non stima", () => {
-    const tre = ["2026-03-01", "2026-03-15", "2026-03-29"].map((giorno) => ({ giorno, kg: 80 }));
-    expect(calcolaStima(tre.slice(0, 2), kcal(2000))).toBeNull();
-    expect(calcolaStima(tre, kcal(2000, mese.slice(0, 13)))).toBeNull();
-    expect(calcolaStima(tre, kcal(2000, mese.slice(0, 14)))).not.toBeNull();
+  it("una pesata anomala conta meno", () => {
+    const pesi = lunedi.map((giorno) => ({ giorno, kg: 80 }));
+    pesi[11]!.kg = 82.5; // dopo una cena salata
+    const stima = calcolaStima(
+      pesi,
+      kcal(() => 2000),
+    )!;
+    expect(Math.abs(stima.kcal - 2000)).toBeLessThanOrEqual(30);
+  });
+
+  it("un giorno non registrato vale la media dei registrati della stessa settimana", () => {
+    // Prima settimana a 2.500, poi 2.000; della prima settimana sono registrati solo 4 giorni.
+    const mangiato = kcal((i) => (i < 7 ? 2500 : 2000));
+    const pesi = pesateCoerenti(2100, mangiato);
+    for (const g of periodo.slice(4, 7)) mangiato.set(g, 0);
+    expect(calcolaStima(pesi, mangiato)).toMatchObject({ kcal: 2100, giorniRegistrati: 81 });
+  });
+
+  it("serve il 70% dei giorni registrati", () => {
+    const pesi = lunedi.map((giorno) => ({ giorno, kg: 80 }));
+    // 84 giorni che contano: 59 registrati è il 70%, 58 no.
+    expect(
+      calcolaStima(
+        pesi,
+        kcal((i) => (i < 59 ? 2000 : 0)),
+      ),
+    ).not.toBeNull();
+    expect(
+      calcolaStima(
+        pesi,
+        kcal((i) => (i < 58 ? 2000 : 0)),
+      ),
+    ).toBeNull();
+  });
+
+  it("con un intervallo oltre ± 100 kcal non stima", () => {
+    const pesi = lunedi.map((giorno) => ({ giorno, kg: 80 }));
+    // Anche con pesate perfette si assume un'oscillazione di 0,5 kg: 9 pesate settimanali non
+    // bastano, 10 sì.
+    expect(
+      calcolaStima(
+        pesi.slice(0, 9),
+        kcal(() => 2000),
+      ),
+    ).toBeNull();
+    expect(
+      calcolaStima(
+        pesi.slice(0, 10),
+        kcal(() => 2000),
+      ),
+    ).not.toBeNull();
+    // Pesate che oscillano di 1 kg allargano l'intervallo.
+    const ballerine = pesi.map((p, i) => ({ ...p, kg: i % 2 ? 81 : 79 }));
+    expect(
+      calcolaStima(
+        ballerine,
+        kcal(() => 2000),
+      ),
+    ).toBeNull();
+  });
+
+  it("senza 4 pesate o 14 giorni non stima", () => {
+    const mangiato = kcal(() => 2000);
+    const fitte = periodo.slice(0, 14).map((giorno) => ({ giorno, kg: 80 }));
+    expect(calcolaStima(fitte, mangiato)).toBeNull();
+    const tre = lunedi.slice(0, 3).map((giorno) => ({ giorno, kg: 80 }));
+    expect(calcolaStima(tre, mangiato)).toBeNull();
   });
 
   it("fuori dai limiti del fabbisogno non stima", () => {
-    const pesi = [
-      { giorno: "2026-03-01", kg: 80 },
-      { giorno: "2026-03-15", kg: 85 },
-      { giorno: "2026-03-29", kg: 90 },
-    ];
-    // Prendere 10 kg in un mese mangiando 300 kcal al giorno: dati non plausibili.
-    expect(calcolaStima(pesi, kcal(300))).toBeNull();
+    // Prendere 1 kg a settimana mangiando 300 kcal al giorno: dati non plausibili.
+    const pesi = lunedi.map((giorno, i) => ({ giorno, kg: 80 + i }));
+    expect(
+      calcolaStima(
+        pesi,
+        kcal(() => 300),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -127,7 +208,7 @@ describe("GET /obiettivi/stima", () => {
     await request(app).get("/obiettivi/stima").expect(401);
   });
 
-  it("stima dalle pesate degli ultimi 3 mesi e dai giorni registrati tra di esse", async () => {
+  it("stima dalle pesate degli ultimi 4 mesi e dai giorni registrati tra di esse", async () => {
     expect(await stima()).toBeNull();
 
     const alimento = (
@@ -140,8 +221,9 @@ describe("GET /obiettivi/stima", () => {
         })
         .expect(201)
     ).body.id as string;
-    // 500 g di pasta al giorno: 2000 kcal.
-    for (const giorno of giorni("2026-03-01", 15)) {
+    // 500 g di pasta al giorno: 2000 kcal, per 35 giorni più quello dell'ultima pesata.
+    const periodo = giorni("2026-03-01", 36);
+    for (const giorno of periodo) {
       await request(app)
         .post(`/diario/${giorno}/pasti`)
         .set(auth)
@@ -149,19 +231,22 @@ describe("GET /obiettivi/stima", () => {
         .expect(200);
     }
 
-    // Una pesata oltre i 3 mesi dall'ultima resta fuori dalla finestra.
+    // Una pesata oltre i 4 mesi dall'ultima resta fuori dalla finestra.
     await pesa("2025-11-01", 120);
-    await pesa("2026-03-01", 80);
-    await pesa("2026-03-08", 80);
+    // Una pesata al giorno: dopo 3 settimane l'intervallo è ancora troppo largo.
+    for (const giorno of periodo.slice(0, 22)) await pesa(giorno, 80);
     expect(await stima()).toBeNull();
 
-    await pesa("2026-03-15", 80);
+    for (const giorno of periodo.slice(22)) await pesa(giorno, 80);
     expect(await stima()).toEqual({
       kcal: 2000,
+      minimo: 1920,
+      massimo: 2080,
       da: "2026-03-01",
-      a: "2026-03-15",
-      giorniRegistrati: 15,
-      pesate: 3,
+      a: "2026-04-05",
+      // Le kcal del giorno dell'ultima pesata non contano ancora.
+      giorniRegistrati: 35,
+      pesate: 36,
     });
   });
 });
