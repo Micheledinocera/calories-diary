@@ -7,17 +7,13 @@ import { Voce } from "../diario/voce.entity.js";
 /** kcal of a kg of body weight: the gap between eaten kcal and need, turned into weight. */
 export const KCAL_PER_KG = 7700;
 /** The window goes back from the last weight at most this many months. */
-export const MESI_FINESTRA = 4;
+export const MESI_FINESTRA = 3;
 /** Below these thresholds there is no estimate. */
-export const MIN_PESATE = 4;
+export const MIN_PESATE = 3;
 /** Days from the first to the last weight. */
 export const MIN_GIORNI = 14;
 /** Share of the days between the first weight and the day before the last one with entries. */
 export const MIN_COPERTURA = 0.7;
-/** The estimate is shown only when the interval is at most ± this many kcal. */
-export const MAX_SEMIAMPIEZZA = 100;
-/** A weight counts half every this many days back from the last one. */
-export const DIMEZZAMENTO_GIORNI = 60;
 /** Day-to-day noise of a weight assumed at least this, in kg, even when the data look steadier. */
 export const OSCILLAZIONE_MINIMA_KG = 0.5;
 /** z of a two-sided 80% interval: the true need falls inside about 4 times out of 5. */
@@ -97,14 +93,14 @@ function rettaPesata(x: number[], y: number[], w: number[]): Retta {
  * Cumulative energy balance: every weight is compared with the kcal eaten from the first weight to
  * the day before it (a morning weight shows the days before), so between two weekly weights it is
  * the weight change against the kcal of that week. The need is the one that best explains all the
- * weights together: `peso − kcal cumulate / 7700` drops by `need / 7700` a day, a weighted line
- * where a weight counts half every 60 days back, and a weight far from the others counts less
- * (Huber). The interval (about 80%) comes from how much the weights swing around the line.
+ * weights together: `peso − kcal cumulate / 7700` drops by `need / 7700` a day, a least-squares
+ * line where every weight counts the same, except a weight far from the others, which counts less
+ * (Huber). The margin (± kcal, about 80%) comes from how much the weights swing around the line:
+ * it is shown always, so the user sees how much to trust the estimate.
  *
  * `pesi` are the weights of the window, `kcalPerGiorno` the kcal of each day. A day with no kcal is
  * not recorded, not a fast: it is given the average of the recorded days between the same two
- * weights (or of the whole period, if none). `null` below the thresholds, with an interval wider
- * than ± 100 kcal, or outside 500–10,000.
+ * weights (or of the whole period, if none). `null` below the thresholds or outside 500–10,000.
  */
 export function calcolaStima(
   pesi: { giorno: string; kg: number }[],
@@ -127,6 +123,7 @@ export function calcolaStima(
   const x = ordinati.map((p) => traGiorni(da, p.giorno));
   const cumulate = [0];
   for (let i = 1; i < x.length; i++) {
+    // Between two weights: the kcal of that stretch, usually the week before.
     const tratto = kcal.slice(x[i - 1], x[i]);
     const tratti = tratto.filter((k) => k > 0);
     const media = tratti.length ? tratti.reduce((s, k) => s + k, 0) / tratti.length : mediaPeriodo;
@@ -135,30 +132,24 @@ export function calcolaStima(
   }
   const y = ordinati.map((p, i) => p.kg - cumulate[i]! / KCAL_PER_KG);
 
-  const recenza = x.map((xi) => 0.5 ** ((giorni - xi) / DIMEZZAMENTO_GIORNI));
-  let robustezza = x.map(() => 1);
-  let retta = rettaPesata(x, y, recenza);
+  let retta = rettaPesata(
+    x,
+    y,
+    x.map(() => 1),
+  );
   for (let it = 0; it < ITERAZIONI_ROBUSTE; it++) {
     // Scale from the median of the residuals: an anomalous weight does not inflate it.
     const scala = Math.max(1.4826 * mediana(retta.residui.map(Math.abs)), OSCILLAZIONE_MINIMA_KG);
     const soglia = SOGLIA_ANOMALIA * scala;
-    robustezza = retta.residui.map((r) => (Math.abs(r) <= soglia ? 1 : soglia / Math.abs(r)));
-    retta = rettaPesata(
-      x,
-      y,
-      recenza.map((w, i) => w * robustezza[i]!),
-    );
+    const robustezza = retta.residui.map((r) => (Math.abs(r) <= soglia ? 1 : soglia / Math.abs(r)));
+    retta = rettaPesata(x, y, robustezza);
   }
 
-  const stima = -retta.pendenza * KCAL_PER_KG;
-  const semiampiezza = t80(ordinati.length - 2) * KCAL_PER_KG * retta.errorePendenza;
-  if (semiampiezza > MAX_SEMIAMPIEZZA) return null;
-  const centro = arrotonda(stima);
-  if (centro < KCAL_MIN || centro > KCAL_MAX) return null;
+  const stima = arrotonda(-retta.pendenza * KCAL_PER_KG);
+  if (stima < KCAL_MIN || stima > KCAL_MAX) return null;
   return {
-    kcal: centro,
-    minimo: arrotonda(stima - semiampiezza),
-    massimo: arrotonda(stima + semiampiezza),
+    kcal: stima,
+    margine: arrotonda(t80(ordinati.length - 2) * KCAL_PER_KG * retta.errorePendenza),
     da,
     a,
     giorniRegistrati: registrati.length,
