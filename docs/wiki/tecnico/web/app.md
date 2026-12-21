@@ -1,7 +1,8 @@
 ---
 tipo: info
-aggiornato: 2026-12-20
+aggiornato: 2026-12-21
 fonti:
+  - raw/compiled/estimated-need-rework/2026-12-21-implementazione.md
   - raw/compiled/supabase-prototype/2026-12-20-passaggio-a-bun.md
   - raw/compiled/compare-meals/2026-12-20-obiettivo.md
   - raw/compiled/compare-meals/2026-12-20-implementazione.md
@@ -126,7 +127,7 @@ Regole nelle decisioni [Autenticazione multiutente](../../progetto/decisione-aut
 - `components/RiepilogoGiornata.vue`: card in cima alla giornata con kcal rimaste (o "Oltre il fabbisogno", o "Imposta il fabbisogno"), `StatoGiornata`, `AnelloMacro`, legenda (grammi rispetto all'obiettivo, in giallo se oltre; sugli schermi stretti il valore va a capo sotto il nome del macro; senza obiettivi le barre mostrano la quota di kcal) e, se la giornata è oltre, la riga "Ha pesato di più…" che porta al pasto.
 - `components/AnelloMacro.vue`: anello SVG (raggio 56, tratto 14) con gli spicchi di `anelloMacro`, 3 px di stacco tra uno e l'altro, giro esterno sottile per l'eccesso; al centro kcal e fabbisogno.
 - `components/KcalGiorno.vue`: kcal di un giorno sulla stessa riga del pallino di `statoGiornata` (`pallini` in `app/utils/diario.ts`); senza stato solo il numero. Nel calendario e nella pagina condivisa. Con la prop `peso` (solo il calendario) aggiunge sotto il peso con l'icona `i-lucide-weight`, senza "kg" (resta nell'`aria-label` del giorno); le righe del calendario hanno lo spazio per le due righe (`pb-7`). Senza kcal mostra solo il peso.
-- `components/FabbisognoStimato.vue`: fabbisogno stimato da `GET /obiettivi/stima` (chiave `stima-fabbisogno`), con il periodo (`periodoStima`), giorni registrati e pesate; non mostra nulla senza stima. "Imposta" salva con `salvaObiettivi` gli obiettivi attuali con il fabbisogno stimato e aggiorna i dati condivisi `obiettivi` (`useNuxtData`), così la pagina intorno si aggiorna; se il fabbisogno è già quello mostra "Impostato". Nel calendario e in Obiettivi.
+- `components/FabbisognoStimato.vue`: fabbisogno stimato da `GET /obiettivi/stima` (chiave `stima-fabbisogno`) come intervallo `minimo`–`massimo`, poi "Circa `kcal`" con il periodo (`periodoStima`), giorni registrati e pesate; non mostra nulla senza stima. "Imposta" salva con `salvaObiettivi` gli obiettivi attuali con il valore a metà (`kcal`) e aggiorna i dati condivisi `obiettivi` (`useNuxtData`), così la pagina intorno si aggiorna; se il fabbisogno è già quello mostra "Impostato". Nel calendario e in Obiettivi.
 - `components/MediaPeriodo.vue`: media giornaliera di un periodo (prop `media` da `mediaKcal`, `giorniPeriodo`, `fabbisogno`): kcal medie, con fabbisogno "su N" e lo scarto in kcal e in percentuale (`scartoConPercentuale`, verde o rosso), e "N giorni registrati su M"; senza giorni registrati "Nessun alimento registrato nel periodo.". Nel calendario e nella pagina condivisa.
 - `components/PesoGiornata.vue`: card "Peso" della giornata. In modifica "Aggiungi" o "Modifica" apre una `UModal` con `InputDecimale` (un decimale, 20–400, passo 0,1), validata con `pesoGiornoSchema`, e "Elimina il peso" se c'è; in sola lettura la card c'è solo con un peso. Scrive con `salvaPeso` / `eliminaPeso` di `useDiario`.
 - `components/StatoGiornata.vue`: badge con icona e parola per `ok`, `attenzione` (nomina i macro sforati) e `oltre` (kcal in più).
