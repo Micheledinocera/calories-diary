@@ -227,3 +227,17 @@ function conArticolo(giorno: string): string {
 
 /** The period of the estimated need, from the first to the last weight: "tra il 2 set e l'8 dic". */
 export const periodoStima = (da: string, a: string) => `tra ${conArticolo(da)} e ${conArticolo(a)}`;
+
+/**
+ * How much to trust the estimated need, from its margin: under ± 100 kcal "affidabile" (green),
+ * up to ± 150 "media" (yellow), above "bassa" (red). For the estimate, green, yellow and red mean
+ * how reliable it is, not how the day went.
+ */
+export function affidabilitaStima(margine: number): {
+  etichetta: string;
+  classe: string;
+} {
+  if (margine < 100) return { etichetta: "affidabile", classe: "text-success" };
+  if (margine <= 150) return { etichetta: "abbastanza affidabile", classe: "text-warning" };
+  return { etichetta: "poco affidabile", classe: "text-error" };
+}
