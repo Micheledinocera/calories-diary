@@ -3,6 +3,8 @@ tipo: decisione
 stato: presa
 aggiornato: 2026-12-20
 fonti:
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-obiettivo.md
+  - raw/compiled/legacy-hosting-shutdown/2026-12-20-dismissione.md
   - raw/compiled/supabase-migration/2026-12-20-passaggio-e-chiusura.md
   - raw/compiled/deploy/2026-10-26-roadmap.md
   - raw/compiled/ui-tweaks/2026-10-27-decisioni.md
@@ -13,11 +15,10 @@ fonti:
 
 # Scelte di deploy
 
-Come è fatto il [deploy](./deploy.md). Confermate dall'utente il 2026-10-26. Lo [spostamento su Supabase](./decisione-supabase.md) toglie l'immagine Docker, GHCR e Render: le scelte che li riguardano valgono fino alla release del passaggio.
+Come è fatto il [deploy](./deploy.md). Confermate dall'utente il 2026-10-26. Dalla `v0.9.0` l'API e il database sono su Supabase ([Spostamento su Supabase](./decisione-supabase.md)): l'immagine Docker, GHCR, Render e Neon non ci sono più, e le scelte che li riguardavano sono state tolte.
 
 ## Decisione
 
-- **Immagine dell'API pubblica su GHCR**, non privata con token.
 - **Domini gratuiti** (`*.vercel.app`, `*.supabase.co`), niente dominio custom per la `v0.1.0`.
 - **Backup**: dump notturno cifrato con age, artifact di GitHub Actions con retention di 90 giorni.
 - **Chiamate dirette dal web all'API**, con CORS, invece di un rewrite `/api` su Vercel.
@@ -27,15 +28,13 @@ Come è fatto il [deploy](./deploy.md). Confermate dall'utente il 2026-10-26. Lo
 
 ## Perché
 
-- GHCR pubblico: il repo è già pubblico e l'immagine non contiene segreti; Render la scarica senza credenziali, quindi niente token da ruotare.
-- Backup: il restore di Neon Free copre solo le ultime 6 ore. La cifratura è obbligatoria perché gli artifact di un repo pubblico sono scaricabili da qualunque account GitHub; la chiave privata resta solo al maintainer.
-- Chiamate dirette: il CORS era già pronto (con wildcard per le preview). Il rewrite eviterebbe il CORS ma aggiunge un passaggio, Vercel non dichiara il timeout verso l'origine esterna (rischio con il cold start di Render) e dai progetti creati da aprile 2026 mette in cache le risposte esterne con intestazioni di cache.
-- Niente staging: per un'app personale non serve, e costerebbe un secondo servizio e un branch Neon.
+- Backup: sul piano Free di Supabase i backup non si scaricano (con Neon Free il restore copriva solo le ultime 6 ore). La cifratura è obbligatoria perché gli artifact di un repo pubblico sono scaricabili da qualunque account GitHub; la chiave privata resta solo al maintainer.
+- Chiamate dirette: il CORS era già pronto (con wildcard per le preview). Il rewrite eviterebbe il CORS ma aggiunge un passaggio, Vercel non dichiara il timeout verso l'origine esterna (rischio con i cold start) e dai progetti creati da aprile 2026 mette in cache le risposte esterne con intestazioni di cache.
+- Niente staging: per un'app personale non serve, e costerebbe un secondo progetto Supabase.
 - Niente CI su GitHub: gli stessi check girano già in locale, e i run in più (sulle PR, su `develop`, sul merge del tag della release) restavano in coda o bloccati a ogni rallentamento di Actions, intasando le release. L'unico controllo in più della CI, la build dell'API per la produzione, è passato in `/release` (oggi il bundle della funzione). Limite accettato: niente installazione pulita su Linux a ogni PR; il workflow di deploy installa comunque su Linux con il lockfile bloccato.
 - Solo `main`: le build degli altri branch mandavano mail di errore a ogni push e non servivano, visto che si prova tutto in locale.
 
 ## Alternative scartate
 
-- GHCR privato con credenziali su Render: token da gestire senza un vantaggio reale.
-- Rewrite `/api` su Vercel verso Render: vedi sopra.
-- Affidarsi al solo restore di Neon: finestra di 6 ore, troppo corta.
+- Rewrite `/api` su Vercel verso l'API: vedi sopra.
+- Affidarsi ai soli backup del provider: su Neon la finestra era di 6 ore, su Supabase Free non si scaricano.
